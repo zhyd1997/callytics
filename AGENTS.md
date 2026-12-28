@@ -5,16 +5,19 @@
 - Get instant insights into meetings, event types, and booking trends without a custom backend.
 - Built with Next.js 16, Tailwind CSS v4, and Prisma.
 - Cal.com OAuth 2.0 flow authenticates users via Next.js async cookies and exchanges tokens at `https://api.cal.com/v2/oauth/token`.
-- Landing and dashboard surfaces currently ship with a Cal.com-inspired theme driven by shared tokens and animations in `app/globals.css`.
+- The landing page uses scoped seasonal styles in `modules/landing/landing.module.css`. The dashboard keeps the shared tokens in `app/globals.css`.
 
 ## Code Map
 - `app/layout.tsx`: root layout, font loading, metadata, and analytics wiring
 - `.agent/cal-com-openapi-spec.yaml`: Cal.com API v2 OpenAPI excerpt kept in sync with the official docs
 - `.agent/coding-style.md`: shared coding conventions for components, styling, async flows, and quality gates
 - `.agent/react-component-template.md`: starter client component snippet for quick copy/paste usage
-- `modules/landing/Hero.tsx`: Cal.com-flavored marketing hero with OAuth CTA and motion accents
+- `modules/landing/App.tsx`: homepage layout, shared Cal.com sign-in state, and local date selection
+- `modules/landing/themes.ts`: seasonal schedules, palettes, copy, artwork and print coordinates
+- `modules/landing/calendar.ts`: pure schedule resolver, preview validation and local midnight calculation
+- `modules/landing/LandingArtwork.tsx`: responsive artwork and SVG calendar typography
 - `modules/dashboard/App.tsx`: client dashboard shell with Cal.com gradients and analytics modules
-- `app/page.tsx`: primary UI; copy lives in the `DESCRIPTION` constant rendered twice to test wrapping
+- `app/page.tsx`: static landing entry with route-scoped Inter
 - `app/dashboard/page.tsx`: server component entry point that renders the dashboard `App`
 - `app/dashboard/loading.tsx`: route-level loading fallback for the dashboard
 - `app/dashboard/error.tsx`: client-side error boundary for the dashboard route
@@ -34,17 +37,17 @@
 ## Local Development
 - Install deps with `pnpm install` (Node 18.18+ recommended for Next 16)
 - Start the dev server via `pnpm dev` (Turbopack enabled by default); visit http://localhost:3000
-- Build for production with `pnpm build` and run the output via `pnpm start`
+- Use `pnpm exec next build` for a UI-only build. `pnpm build` runs `prisma migrate dev` first. Serve production output via `pnpm start`.
 
 ## Testing & Quality
-- No automated tests are defined yet; plan to introduce unit/UI coverage (e.g. Vitest, Playwright)
+- Run `node --import tsx --test modules/landing/calendar.test.ts` for calendar and theme tests. See README for local previews.
 - Run `pnpm lint` before committing; ESLint is the current quality gate
 
 ## Conventions
 - Favor server components unless client interactivity is required; mark client modules with the `"use client"` directive
 - Co-locate component styles or variants within the `app/` route segment where they are consumed
 - Keep copy constants and configuration in module scope to leverage static optimization
-- Keep theme tweaks inside `app/globals.css` so the landing hero and dashboard stay visually aligned; extend the existing palette/animations when introducing new seasonal flourishes.
+- Keep shared theme changes in `app/globals.css` and homepage-only styling in `modules/landing/landing.module.css`. Keep the artwork media query in sync with `LandingArtwork.tsx`.
 - Reference `.agent/coding-style.md` for deeper guidance and drop reusable snippets like client component templates in `.agent/` when they would help future updates
 
 ## Deployment Notes

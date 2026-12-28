@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { ArrowUpRight, Github, LayoutDashboard, LogOut, Menu, X } from "lucide-react"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { toast } from "sonner"
 
 import { ModeToggle } from "@/components/mode-toggle"
@@ -14,11 +14,19 @@ import { SITE_CONFIG } from "@/constants/site"
 import { authClient } from "@/lib/auth-client"
 import { signOut } from "@/lib/auth/sign-out"
 
-const MARKETING_LINKS = [
-  { href: "/#product", label: "Product" },
-  { href: "/#insights", label: "Insights" },
-  { href: "/#platform", label: "Platform" },
-] as const
+const MARKETING_LINKS = [{ href: "/", label: "Overview" }] as const
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  if (pathname === "/") return children
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <AppHeader />
+      <main>{children}</main>
+    </div>
+  )
+}
 
 export function AppHeader() {
   const pathname = usePathname()
