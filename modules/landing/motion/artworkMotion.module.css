@@ -1,0 +1,147 @@
+.mechanism,
+.replay {
+  position: absolute;
+  inset: 0;
+}
+
+.mechanism canvas {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  max-height: none;
+}
+
+.mechanism .replay {
+  pointer-events: auto;
+  touch-action: manipulation;
+  width: 100%;
+  height: 100%;
+}
+
+.mechanism .replay:focus-visible {
+  background-color: rgb(139 80 11 / 14%);
+  outline: none;
+}
+
+.mechanism:has(.replay:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  outline: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.mechanism[data-ready] .template {
+  visibility: hidden;
+}
+
+.mechanism .foil {
+  height: 100%;
+  mask: linear-gradient(105deg, transparent 40%, black 50%, transparent 60%) 100% 0 / 220% 100%;
+  opacity: 0;
+}
+
+@keyframes glint {
+  0% {
+    stroke-dashoffset: 35;
+  }
+  65%,
+  100% {
+    stroke-dashoffset: -160;
+  }
+}
+
+@keyframes sweep {
+  0% {
+    mask-position: 100% 0;
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 0.85;
+  }
+  100% {
+    mask-position: 0 0;
+    opacity: 0;
+  }
+}
+
+@keyframes drift {
+  0%,
+  75% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  78% {
+    opacity: 0.9;
+  }
+  86% {
+    transform: translate(13px, 19px) rotate(72deg);
+  }
+  95% {
+    transform: translate(-7px, 58px) rotate(150deg) scaleY(0.65);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate(-14px, 71px) rotate(169deg) scaleY(0.45);
+    opacity: 0;
+  }
+}
+
+.glint {
+  stroke-dasharray: 23 180;
+  stroke-dashoffset: 35;
+}
+
+.mechanism[data-running] .corner {
+  display: none;
+}
+
+.corner {
+  opacity: var(--curl, 0);
+  transform: scale(calc(0.55 + var(--curl, 0) * 0.5));
+  transition: opacity var(--touch), transform var(--touch);
+}
+
+.petal {
+  opacity: 0;
+  animation: drift 12s -7.1s linear infinite;
+}
+
+g:last-child > .petal {
+  animation-delay: -5.8s;
+  animation-duration: 15s;
+}
+
+[data-artwork="paper-cut"] .mechanism[data-ready] .foil {
+  animation: sweep 650ms 1520ms ease-in-out;
+}
+
+[data-landing-theme="lunar-new-year"] .foil {
+  animation: sweep 1500ms 940ms ease-in-out;
+  mask-size: 145% 100%;
+}
+
+[data-landing-theme="lunar-new-year"] .glint {
+  animation: glint 1400ms 820ms ease-out;
+}
+
+.mechanism[data-visible="false"] :is(.glint, .petal, .foil) {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mechanism:not([data-running]):has(.replay:hover) .glint {
+    animation: glint 1250ms ease-out;
+  }
+
+  [data-artwork="paper-cut"] .mechanism:not([data-running]) .foil {
+    mask-position: var(--shine, 80%) 0;
+    transition: opacity var(--touch), mask-position 240ms ease-out;
+  }
+
+  [data-artwork="paper-cut"] .mechanism:has(.replay:hover) .foil {
+    opacity: 0.67;
+  }
+}

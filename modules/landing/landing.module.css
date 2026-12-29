@@ -1,0 +1,176 @@
+.page {
+  --enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --touch: 180ms cubic-bezier(0.2, 0, 0, 1);
+  --light: 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  --paper: var(--light-background);
+  --ink: var(--light-foreground);
+  --secondary-ink: var(--light-secondary);
+  --action: var(--light-button);
+  --action-label: var(--light-buttonText);
+  --rule: rgb(45 29 23 / 30%);
+  --gutter: 6.75vw;
+  --header: clamp(4.75rem, min(7.42vw, 12svh), 6.25rem);
+  --footer: clamp(5rem, 7.2vw, 6.25rem);
+  overflow-x: clip;
+  color: var(--ink);
+  position: relative;
+  background: var(--paper);
+  letter-spacing: -0.025em;
+}
+
+:global(.dark) .page:not([data-mode]),
+.page[data-mode="dark"] {
+  --night: 1;
+  --paper: var(--dark-background);
+  --ink: var(--dark-foreground);
+  --secondary-ink: var(--dark-secondary);
+  --action: var(--dark-button);
+  --action-label: var(--dark-buttonText);
+  --rule: rgb(255 243 226 / 48%);
+}
+
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    ellipse 52% 68% at 4% 14%,
+    var(--dark-lightSource),
+    transparent
+  );
+  opacity: var(--night, 0);
+}
+
+.page[data-mode] {
+  transition: background-color var(--light), color var(--light);
+}
+
+.page[data-mode]::before {
+  transition: opacity var(--light);
+}
+
+.container {
+  position: relative;
+  container-type: inline-size;
+  width: min(90rem, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+.firstScreen {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+/* Keep shared navigation defaults weaker than component rules in any import order. */
+.page :where(nav, a, button) {
+  display: flex;
+  align-items: center;
+}
+
+.page :where(nav) {
+  gap: 2.95cqw;
+}
+
+.page :where(nav a, nav button) {
+  gap: 0.4em;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.page button,
+.page a {
+  cursor: pointer;
+  transition: opacity var(--touch), transform var(--touch);
+}
+
+.page button:disabled {
+  cursor: progress;
+}
+
+.page :is(button, a):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.page :where(a svg, button svg) {
+  width: 1.3em;
+  height: 1.3em;
+  stroke-width: 1.7;
+  flex-shrink: 0;
+}
+
+.page :where(nav a svg, nav button svg) {
+  transition: transform var(--touch);
+}
+
+.page nav :focus-visible {
+  opacity: 0.8;
+}
+.page nav :focus-visible svg:global(.lucide-arrow-up-right) {
+  transform: translate(2px, -2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .page nav :is(a, button:enabled):hover {
+    opacity: 0.76;
+  }
+  .page nav :hover svg:global(.lucide-arrow-up-right) {
+    transform: translate(2px, -2px);
+  }
+}
+
+@media (max-width: 56rem), (max-aspect-ratio: 5/6) {
+  .page::before {
+    background-size: 100% 65%;
+    background-repeat: no-repeat;
+  }
+
+  .page[data-landing-theme] {
+    --gutter: 6.5vw;
+    --header: clamp(4rem, 16.9vw, 5.5rem);
+    --footer: clamp(5.5rem, 24.6vw, 7.25rem);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .page[data-landing-theme="default"] {
+    --header: clamp(4rem, 19vw, 5.875rem);
+  }
+}
+
+@media (max-width: 23rem) {
+  .page[data-landing-theme] {
+    --gutter: 4vw;
+  }
+}
+
+@media (max-width: 56rem) and (orientation: landscape) and (max-height: 32rem) {
+  .page[data-landing-theme] {
+    --header: 4rem;
+  }
+}
+
+.page[data-motion="off"],
+.page[data-motion="off"]::before,
+.page[data-motion="off"] *,
+.page[data-motion="off"] *::before {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .page *,
+  .page *::before,
+  .page::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.page[data-motion="off"] nav svg {
+  transform: none !important;
+}

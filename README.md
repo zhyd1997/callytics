@@ -88,3 +88,64 @@ The refresh logic is implemented in `lib/auth/refresh-token.ts` and integrated i
 - [Next.js App Router Docs](https://nextjs.org/docs/app)
 - [Prisma Documentation](https://www.prisma.io/docs)
 - [AGENTS.md](./AGENTS.md) – living brief for contributor onboarding
+
+## Landing page previews
+
+Start `pnpm dev` and open one of these paths. The header appearance control
+switches Light, Dark and System independently of the seasonal schedule.
+
+| Path | Result |
+| --- | --- |
+| `/` | Browser-local date and automatic schedule |
+| `/?theme=default&date=2026-12-25` | Desk calendar |
+| `/?theme=year-of-the-goat` | February 5, 2027 paper-cut |
+| `/?theme=lunar-new-year` | February 6, 2027 lunar calendar |
+| `/?date=2027-02-12` | Final day of the lunar display |
+| `/?theme=default&date=2027-09-30` | Long month and two-digit day |
+| `/?date=2027-01-01&motion=replay` | December 31 to January 1 page turn |
+| `/?date=2027-02-07&motion=replay` | Lunar turn with both lunar labels |
+| `/?theme=year-of-the-goat&motion=replay` | Fold out the paper-cut card |
+| `/?theme=default&date=2027-09-30&motion=off` | Still frame for comparison |
+
+Preview overrides apply only in development and are never saved. An explicit theme
+wins over the date schedule. A date outside the lunar mapping has no lunar label.
+The production homepage uses the browser's date and refreshes at local midnight.
+
+### Motion and interaction
+
+The first visit in a tab plays the paper mechanism once. Click or tap the
+paper, or focus it and press Enter or Space to replay without changing the
+date. A local midnight within one calendar theme turns the page. Crossing a
+season boundary swaps the entire scene. The appearance menu changes lighting
+independently. Reduced motion takes precedence over replay.
+
+The CSS entrance runs on the server-rendered layout. The browser decodes
+only the requested photograph and reuses it for the still and canvas textures.
+The turn and card renderers are loaded on demand. The moving paper carries
+a raster copy of the previous SVG print. A turn onto February 6 omits the
+unmapped previous lunar label. The card uses traced masks and reconstructed
+paper behind the cutouts. Both effects release their temporary drawing surfaces
+and finish on the original artwork.
+
+### Adding a seasonal theme
+
+1. Place standalone `light.webp` and `dark.webp` files in `public/landing/<id>/`.
+   Use matching dimensions and framing for each appearance pair. Add
+   `mobile-light.webp` and `mobile-dark.webp` if the mobile composition differs.
+2. Add an entry to `seasonalThemes` in `modules/landing/themes.ts`. Supply a
+   unique ID, enabled flag, priority, rules, palettes and artwork. Copy overrides
+   are optional. Use zero-padded local dates for `exact` and inclusive `range`
+   rules. Use month-day strings for `annual` rules, including cross-year
+   windows such as `12-31` through `01-03`. Highest enabled priority wins,
+   then declaration order. The default is the unconditional fallback.
+3. Set the source dimensions in pixels. Desktop width, right margin and vertical
+   offset are percentages of container width. For calendars, supply a blank paper
+   face and the month baseline center in image pixels, plus the print scale.
+   Add verified lunar labels for each applicable date. Paper-cut scenes use alt text.
+4. When the physical composition changes, adapt the paper corners, ring pivots
+   and decorative positions in `modules/landing/motion/geometry.ts` or the
+   card masks in `motion/paperCut.ts`. These coordinates use the original
+   image dimensions. Confirm alignment on desktop and mobile during playback.
+5. Preview both appearances and add boundary cases to
+   `modules/landing/calendar.test.ts`. Run `node --import tsx --test modules/landing/calendar.test.ts`
+   and `pnpm lint`. Use `pnpm exec next build` to build without the Prisma migration hook.

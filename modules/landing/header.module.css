@@ -1,0 +1,183 @@
+.header {
+  composes: header from "./motion/entrance.module.css";
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+  min-height: var(--header);
+  font-size: clamp(1rem, 1.82cqw, 1.6rem);
+  font-weight: 515;
+}
+
+[data-mode] .header {
+  transition: border-color var(--light), color var(--light);
+}
+
+.brand {
+  font-size: clamp(1.75rem, 2.88cqw, 2.5rem);
+  font-weight: 710;
+  letter-spacing: -0.05em;
+  gap: 0.27em;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 1em;
+  height: 1em;
+  border-radius: 23%;
+}
+
+/* The source PNGs include generous square padding around the mark. */
+.logo img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  transform: scale(1.86);
+}
+
+[data-mode] .logo img {
+  transition: opacity var(--light);
+}
+
+.moon {
+  opacity: calc(1 - var(--night, 0));
+}
+.sun {
+  opacity: var(--night, 0);
+}
+
+.header nav :is(.mobile, .github) {
+  min-width: 44px;
+}
+
+.header nav .toggle {
+  display: grid;
+  min-width: 44px;
+  margin-inline: -0.4em;
+}
+
+.header nav .toggle svg {
+  width: 1.44em;
+  height: 1.44em;
+  stroke-width: 1.5;
+}
+
+.divider {
+  width: 1px;
+  height: 1.4em;
+  background: var(--rule);
+}
+
+[data-mode] .divider {
+  transition: background-color var(--light);
+}
+
+.toggle svg {
+  grid-area: 1 / 1;
+  transition: opacity 300ms, transform 300ms var(--enter);
+}
+.toggle .moon {
+  transform: rotate(calc(-70deg * var(--night, 0))) scale(calc(1 - 0.6 * var(--night, 0)));
+}
+.toggle .sun {
+  transform: rotate(calc(70deg * (1 - var(--night, 0)))) scale(calc(0.4 + 0.6 * var(--night, 0)));
+}
+
+.github:focus-visible svg {
+  transform: scale(1.07);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .github:hover svg {
+    transform: scale(1.07);
+  }
+}
+
+.header .mobile {
+  display: none;
+}
+
+@media (max-width: 56rem), (max-aspect-ratio: 5/6) {
+  .header .desktop,
+  .divider {
+    display: none;
+  }
+
+  .header .mobile {
+    display: flex;
+  }
+
+  .header {
+    font-size: clamp(0.875rem, 4vw, 1.125rem);
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    font-size: clamp(1.25rem, 5.9vw, 1.75rem);
+    gap: 0.26em;
+  }
+
+  .logo {
+    width: 1.17em;
+    height: 1.17em;
+  }
+
+  .header nav {
+    flex-wrap: wrap;
+    gap: clamp(0px, 3vw - 8px, 1rem);
+    margin-right: -10px;
+  }
+
+  .header nav a[href="/dashboard"] svg {
+    display: none;
+  }
+
+  .header nav :is(a, button) {
+    gap: 0.2em;
+  }
+
+  .header nav .toggle {
+    margin-inline: 0;
+  }
+
+  .header nav .mobile svg {
+    stroke-width: 2.2;
+    width: 1.47em;
+    height: 1.47em;
+  }
+}
+
+@media (max-width: 23rem) {
+  .header nav :is(.mobile, .github),
+  .header nav .toggle {
+    min-width: 37px;
+  }
+}
+
+@keyframes expand {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.menu[data-state="open"] {
+  animation: expand 190ms var(--enter, ease-out);
+}
+.menu[data-state="closed"] {
+  animation: expand 140ms ease-in reverse;
+}
+
+/* The menu is rendered in a portal outside the page. */
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-state] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { Analytics } from "@vercel/analytics/next"
 import { Fraunces, IBM_Plex_Mono, Manrope } from "next/font/google"
 
-import { AppHeader } from "@/components/AppHeader"
+import { AppShell } from "@/components/AppHeader"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 
@@ -45,7 +45,7 @@ export default function RootLayout({
   children: ReactNode
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
         className={`${manrope.variable} ${fraunces.variable} ${plexMono.variable} antialiased`}
       >
@@ -55,10 +55,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <div className="min-h-screen bg-background text-foreground">
-            <AppHeader />
-            <main>{children}</main>
-          </div>
+          <AppShell>{children}</AppShell>
           <Toaster />
           <Analytics />
         </ThemeProvider>
