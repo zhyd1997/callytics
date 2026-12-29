@@ -15,7 +15,9 @@
 - `modules/landing/App.tsx`: homepage layout, shared Cal.com sign-in state, and local date selection
 - `modules/landing/themes.ts`: seasonal schedules, palettes, copy, artwork and print coordinates
 - `modules/landing/calendar.ts`: pure schedule resolver, preview validation and local midnight calculation
-- `modules/landing/LandingArtwork.tsx`: responsive artwork and SVG calendar typography
+- `modules/landing/LandingArtwork.tsx`: decoded artwork crossfade and SVG calendar typography
+- `modules/landing/motion/useScene.ts`: responsive image selection, session playback and reduced motion
+- `modules/landing/motion/ArtworkMotion.tsx`: replay button, visibility and frame lifecycle for the lazy page-turn and paper-cut renderers
 - `modules/dashboard/App.tsx`: client dashboard shell with Cal.com gradients and analytics modules
 - `app/page.tsx`: static landing entry with route-scoped Inter
 - `app/dashboard/page.tsx`: server component entry point that renders the dashboard `App`
@@ -47,7 +49,7 @@
 - Favor server components unless client interactivity is required; mark client modules with the `"use client"` directive
 - Co-locate component styles or variants within the `app/` route segment where they are consumed
 - Keep copy constants and configuration in module scope to leverage static optimization
-- Keep shared theme changes in `app/globals.css` and homepage-only styling in `modules/landing/landing.module.css`. Keep the artwork media query in sync with `LandingArtwork.tsx`.
+- Keep shared theme changes in `app/globals.css` and homepage-only styling in `modules/landing/landing.module.css`. Keep the artwork media query in sync with `motion/useScene.ts`. Use `?motion=off` to compare static captures and `?motion=replay` for animation checks in development.
 - Reference `.agent/coding-style.md` for deeper guidance and drop reusable snippets like client component templates in `.agent/` when they would help future updates
 
 ## Deployment Notes

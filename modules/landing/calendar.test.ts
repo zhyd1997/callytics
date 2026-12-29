@@ -1,7 +1,14 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { resolvePreview, resolveTheme, untilMidnight } from "./calendar"
+import {
+  motionPreview,
+  previousDate,
+  resolvePreview,
+  resolveTheme,
+  shouldPlay,
+  untilMidnight,
+} from "./calendar"
 import { defaultTheme, seasonalThemes, type LandingTheme } from "./themes"
 
 test("one-off dates, inclusive holiday boundaries and lunar labels", () => {
@@ -83,5 +90,44 @@ test("DST transitions use civil midnight instead of adding 24 hours", () => {
   } finally {
     if (previous === undefined) delete process.env.TZ
     else process.env.TZ = previous
+  }
+})
+
+test("turns use the preceding local date without inventing lunar labels", () => {
+  for (const [day, yesterday] of [
+    ["2027-01-01", "2026-12-31"],
+    ["2028-03-01", "2028-02-29"],
+    ["2027-03-01", "2027-02-28"],
+    ["2027-03-15", "2027-03-14"],
+    ["2027-11-08", "2027-11-07"],
+  ])
+    assert.equal(previousDate(day), yesterday)
+  const { artwork } = resolveTheme("2027-02-06")
+  assert.equal(artwork.type, "calendar")
+  assert.equal(artwork.lunarDates?.[previousDate("2027-02-06")], undefined)
+  assert.equal(artwork.lunarDates?.[previousDate("2027-02-07")], "正月初一")
+})
+
+test("playback distinguishes new sessions, daily turns and seasonal changes", () => {
+  const scene = (date: string) => ({ date, theme: resolveTheme(date) })
+  const ordinary = scene("2027-02-04")
+  const card = scene("2027-02-05")
+  const lunar = scene("2027-02-06")
+  assert.equal(shouldPlay(undefined, ordinary.theme, ordinary.date, true), true)
+  assert.equal(shouldPlay(undefined, ordinary.theme, ordinary.date, false), false)
+  assert.equal(shouldPlay(ordinary, ordinary.theme, ordinary.date, true), false)
+  assert.equal(shouldPlay(ordinary, card.theme, card.date, false), true)
+  assert.equal(shouldPlay(card, lunar.theme, lunar.date, false), false)
+  assert.equal(shouldPlay(ordinary, lunar.theme, lunar.date, false), false)
+  assert.equal(shouldPlay(lunar, lunar.theme, "2027-02-07", false), true)
+  assert.equal(shouldPlay(lunar, ordinary.theme, "2027-02-13", false), false)
+  assert.equal(shouldPlay(ordinary, ordinary.theme, "2028-01-01", false), true)
+})
+
+test("preview motion flags are an allowlist", () => {
+  assert.equal(motionPreview("?motion=replay&theme=default"), "replay")
+  assert.equal(motionPreview("?date=2027-02-05&motion=off"), "off")
+  for (const search of ["", "?motion=", "?motion=ON", "?motion=0"]) {
+    assert.equal(motionPreview(search), undefined)
   }
 })
