@@ -9,6 +9,7 @@ import { signIn } from "@/lib/auth/sign-in"
 import { resolvePreview, resolveTheme } from "./calendar"
 import { Footer } from "./Footer"
 import { Hero } from "./Hero"
+import { artworkStyle } from "./LandingArtwork"
 import { LandingHeader } from "./LandingHeader"
 import styles from "./landing.module.css"
 import { defaultTheme, type LandingTheme } from "./themes"
@@ -22,13 +23,7 @@ const themeStyle = ({ light, dark, artwork }: LandingTheme) =>
   ({
     ...palette("light", light),
     ...palette("dark", dark),
-    "--art-width": `${artwork.width}cqw`,
-    "--art-right": `${artwork.right}cqw`,
-    "--art-offset": `${artwork.offset}cqw`,
-    "--art-ratio": `${artwork.desktop.width} / ${artwork.desktop.height}`,
-    "--mobile-ratio": artwork.mobile
-      ? `${artwork.mobile.width} / ${artwork.mobile.height}`
-      : "var(--art-ratio)",
+    ...artworkStyle(artwork),
   } as CSSProperties)
 
 export type Access = {
@@ -77,8 +72,10 @@ export function App({ className }: { className: string }) {
       style={themeStyle(theme)}
     >
       <div className={styles.container}>
-        <LandingHeader access={access} />
-        <Hero theme={theme} scene={scene} access={access} />
+        <div className={styles.firstScreen}>
+          <LandingHeader access={access} />
+          <Hero theme={theme} scene={scene} access={access} />
+        </div>
         <Footer year={date?.slice(0, 4)} />
       </div>
     </div>

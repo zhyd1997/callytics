@@ -8,9 +8,9 @@
   --action: var(--light-button);
   --action-label: var(--light-buttonText);
   --rule: rgb(45 29 23 / 30%);
-  --gutter: 7vw;
-  --header: clamp(5rem, 7.42vw, 7.5rem);
-  --footer: clamp(5.5rem, 7.2vw, 7.5rem);
+  --gutter: 6.75vw;
+  --header: clamp(4.75rem, min(7.42vw, 12svh), 6.25rem);
+  --footer: clamp(5rem, 7.2vw, 6.25rem);
   overflow-x: clip;
   color: var(--ink);
   position: relative;
@@ -29,25 +29,17 @@
   --rule: rgb(255 243 226 / 48%);
 }
 
-.page[data-landing-theme="lunar-new-year"] {
-  --gutter: 6.67vw;
-  --footer: clamp(5rem, 5.7vw, 6rem);
-}
-
-.page[data-artwork="paper-cut"] {
-  --gutter: 5.75vw;
-  --header: clamp(5rem, 6.45vw, 7rem);
-  --footer: clamp(5rem, 6.6vw, 7rem);
-}
-
 .container {
   position: relative;
   container-type: inline-size;
   width: min(90rem, 100% - 2 * var(--gutter));
-  min-height: 100svh;
   margin-inline: auto;
+}
+
+.firstScreen {
+  min-height: 100svh;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
 }
 
 .header,
@@ -162,14 +154,14 @@
 .copy {
   position: relative;
   width: 56%;
-  padding-block: 3rem;
+  padding-block: clamp(1.25rem, 5svh, 3rem);
   padding-left: 0.2cqw;
-  transform: translateY(1.75cqw);
+  transform: translateY(min(0.75cqw, 1svh));
   z-index: 1;
 }
 
 .copy h1 {
-  font-size: clamp(3rem, 7cqw, 6.25rem);
+  font-size: clamp(3rem, min(7cqw, max(4rem, 13svh)), 6.25rem);
   font-weight: 515;
   line-height: 1.065;
   letter-spacing: -0.056em;
@@ -186,7 +178,7 @@
   font-size: clamp(1.125rem, 2.37cqw, 2.125rem);
   line-height: 1.42;
   letter-spacing: -0.006em;
-  margin-block: 3.35cqw 4.05cqw;
+  margin-block: min(3.35cqw, 5svh) min(4.05cqw, 6svh);
   color: var(--secondary-ink);
 }
 
@@ -212,12 +204,22 @@
   transition: transform var(--touch);
 }
 
-.artwork {
-  position: relative;
-  width: var(--art-width);
+/* Fit both sides of a seasonal crossfade using their own dimensions and offsets. */
+.artwork,
+.previous {
+  --hero-height: max(21rem, 100svh - var(--header));
+  --stage-width: min(var(--art-width), var(--hero-height) * 0.93 * var(--art-ratio));
+  --stage-margin: calc(var(--art-right) + (var(--art-width) - var(--stage-width)) / 2);
+  width: var(--stage-width);
   aspect-ratio: var(--art-ratio);
+}
+
+.artwork {
+  --active-margin: var(--stage-margin);
+  --active-offset: var(--art-offset);
+  position: relative;
   justify-self: end;
-  margin-right: var(--art-right);
+  margin-right: var(--stage-margin);
   transform: translateY(var(--art-offset));
   pointer-events: none;
   user-select: none;
@@ -257,7 +259,7 @@
 }
 
 .page[data-artwork="paper-cut"] h1 {
-  font-size: 6.1cqw;
+  font-size: min(6.1cqw, max(3.5rem, 12svh));
   word-spacing: normal;
   font-weight: 610;
   letter-spacing: -0.06em;
@@ -498,6 +500,25 @@
   }
 }
 
+@media (max-width: 56rem) and (orientation: landscape) and (max-height: 32rem) {
+  .page[data-landing-theme] {
+    --header: 4rem;
+  }
+
+  .page[data-landing-theme] .hero {
+    padding-top: 5svh;
+  }
+
+  .page[data-landing-theme] h1 {
+    font-size: clamp(2.375rem, 12svh, 3.5rem);
+  }
+
+  .page[data-landing-theme] .copy p {
+    font-size: clamp(1rem, 4.5svh, 1.25rem);
+    margin-block: 4svh 5svh;
+  }
+}
+
 .copy h1 span {
   display: block;
 }
@@ -511,16 +532,17 @@
 .previous {
   mix-blend-mode: plus-lighter;
   position: absolute;
-  right: 0;
-  top: 50%;
+  right: calc(var(--stage-margin) - var(--active-margin));
+  top: calc(50% + var(--art-offset) - var(--active-offset));
   transform: translateY(-50%);
-  width: var(--old-width);
-  aspect-ratio: var(--old-ratio);
 }
 
 @media (max-width: 56rem), (max-aspect-ratio: 5/6) {
   .previous {
+    right: 0;
+    top: 50%;
     width: 100%;
+    aspect-ratio: var(--mobile-ratio);
   }
 }
 
@@ -572,8 +594,15 @@
   animation: arrive 820ms var(--enter) backwards;
 }
 
-.footer {
-  animation: arrive 400ms var(--enter) 400ms backwards;
+@media (prefers-reduced-motion: no-preference) {
+  .page:not([data-motion="off"]) .footer[data-reveal="waiting"]:not(:focus-within) {
+    opacity: 0;
+  }
+
+  .footer[data-reveal="visible"] {
+    --rise: 8px;
+    animation: arrive 400ms ease-out backwards;
+  }
 }
 
 .page[data-mode] {

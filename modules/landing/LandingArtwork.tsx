@@ -8,6 +8,15 @@ import styles from "./landing.module.css"
 import type { Scene, SceneState } from "./motion/useScene"
 import type { Artwork } from "./themes"
 
+export const artworkStyle = ({ width, right, offset, desktop, mobile }: Artwork) =>
+  ({
+    "--art-width": `${width}cqw`,
+    "--art-right": `${right}cqw`,
+    "--art-offset": `${offset}cqw`,
+    "--art-ratio": `${desktop.width} / ${desktop.height}`,
+    "--mobile-ratio": mobile ? `${mobile.width} / ${mobile.height}` : "var(--art-ratio)",
+  }) as CSSProperties
+
 type DateProps = {
   surface: Artwork["desktop"]
   date: string
@@ -66,7 +75,7 @@ function Photograph({ scene }: { scene: Scene }) {
   return <span ref={host} />
 }
 
-function Outgoing({ scene, artwork }: { scene: Scene; artwork: Artwork }) {
+function Outgoing({ scene }: { scene: Scene }) {
   const layer = useRef<HTMLDivElement>(null)
   const interrupted = useRef<{ scene: Scene; opacity: number } | null>(null)
   const old = scene.theme.artwork
@@ -108,17 +117,7 @@ function Outgoing({ scene, artwork }: { scene: Scene; artwork: Artwork }) {
     }
   }, [scene])
   return (
-    <div
-      ref={layer}
-      className={styles.previous}
-      aria-hidden
-      style={
-        {
-          "--old-width": `${(old.width / artwork.width) * 100}%`,
-          "--old-ratio": `${scene.surface.width} / ${scene.surface.height}`,
-        } as CSSProperties
-      }
-    >
+    <div ref={layer} className={styles.previous} aria-hidden style={artworkStyle(old)}>
       <Photograph scene={scene} />
       {old.type === "calendar" && (
         <CalendarDate surface={scene.surface} date={scene.date} lunarDates={old.lunarDates} />
@@ -154,7 +153,7 @@ export function LandingArtwork({ active, previous, off }: SceneState) {
               )}
             </ArtworkMotion>
           </div>
-          {previous && !off && <Outgoing scene={previous} artwork={artwork} />}
+          {previous && !off && <Outgoing scene={previous} />}
           {artwork.type === "calendar" && (
             <time className="sr-only" dateTime={active.date}>
               {dayjs(active.date).format("MMMM D, YYYY")}{" "}

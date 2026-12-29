@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
 
@@ -8,8 +9,29 @@ import styles from "./landing.module.css"
 const { githubUrl, links, name } = SITE_CONFIG
 
 export function Footer({ year }: { year?: string }) {
+  const footer = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const node = footer.current
+    if (!node || !("IntersectionObserver" in window)) return
+
+    // Ignore fractional pixels at the fold, including WebKit's initial observation.
+    const threshold = 0.01
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || entry.intersectionRatio < threshold) return
+        observer.disconnect()
+        node.dataset.reveal = "visible"
+      },
+      { threshold }
+    )
+    observer.observe(node)
+    node.dataset.reveal = "waiting"
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <footer className={styles.footer}>
+    <footer className={styles.footer} ref={footer}>
       <nav aria-label="Footer">
         <a href={githubUrl} target="_blank" rel="noopener noreferrer">
           GitHub <ArrowUpRight aria-hidden />
