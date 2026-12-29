@@ -1,0 +1,95 @@
+/* Fit both sides of a seasonal crossfade using their own dimensions and offsets. */
+.artwork,
+.previous {
+  --hero-height: max(21rem, 100svh - var(--header));
+  --stage-width: min(var(--art-width), var(--hero-height) * 0.93 * var(--art-ratio));
+  --stage-margin: calc(var(--art-right) + (var(--art-width) - var(--stage-width)) / 2);
+  width: var(--stage-width);
+  aspect-ratio: var(--art-ratio);
+}
+
+.artwork {
+  grid-area: 1 / 1;
+  --active-margin: var(--stage-margin);
+  --active-offset: var(--art-offset);
+  position: relative;
+  justify-self: end;
+  margin-right: var(--stage-margin);
+  transform: translateY(var(--art-offset));
+  pointer-events: none;
+  user-select: none;
+}
+
+.artwork::before {
+  content: "";
+  position: absolute;
+  opacity: var(--night, 0);
+  inset: 53% -44% -9% -71%;
+  background: radial-gradient(ellipse closest-side at 48% 57%, var(--dark-table), transparent);
+}
+
+.artwork img,
+.artwork svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+[data-mode] .artwork::before {
+  transition: opacity var(--light);
+}
+
+.lunar {
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif;
+  font-weight: 700;
+  stroke: #a1100a;
+  stroke-width: 1;
+}
+
+.stage {
+  composes: stage from "./motion/entrance.module.css";
+  isolation: isolate;
+}
+
+.stage,
+.current,
+.still {
+  position: absolute;
+  inset: 0;
+}
+
+.previous {
+  mix-blend-mode: plus-lighter;
+  position: absolute;
+  right: calc(var(--stage-margin) - var(--active-margin));
+  top: calc(50% + var(--art-offset) - var(--active-offset));
+  transform: translateY(-50%);
+}
+
+.stage:has([data-running]:not([data-ready])) .still svg,
+[data-artwork="paper-cut"] .stage:has([data-running]) .still {
+  visibility: hidden;
+}
+
+@media (max-width: 56rem), (max-aspect-ratio: 5/6) {
+  .artwork {
+    grid-area: auto;
+    margin-right: 0;
+    transform: none;
+    width: min(100vw, clamp(25rem, 44svh, 40rem));
+    aspect-ratio: var(--mobile-ratio);
+    justify-self: center;
+  }
+
+  .artwork::before {
+    inset: 42% -65% -11%;
+  }
+
+  .previous {
+    right: 0;
+    top: 50%;
+    width: 100%;
+    aspect-ratio: var(--mobile-ratio);
+  }
+}

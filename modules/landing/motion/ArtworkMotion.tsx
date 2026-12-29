@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
-import styles from "../landing.module.css"
+import styles from "./artworkMotion.module.css"
 import { paperGeometry, paperOutline, polygon } from "./geometry"
 import { Details } from "./Details"
 import type { Scene } from "./useScene"

@@ -5,7 +5,7 @@
 - Get instant insights into meetings, event types, and booking trends without a custom backend.
 - Built with Next.js 16, Tailwind CSS v4, and Prisma.
 - Cal.com OAuth 2.0 flow authenticates users via Next.js async cookies and exchanges tokens at `https://api.cal.com/v2/oauth/token`.
-- The landing page uses scoped seasonal styles in `modules/landing/landing.module.css`. The dashboard keeps the shared tokens in `app/globals.css`.
+- The landing page uses component CSS Modules in `modules/landing/`. The dashboard keeps the shared tokens in `app/globals.css`.
 
 ## Code Map
 - `app/layout.tsx`: root layout, font loading, metadata, and analytics wiring
@@ -49,7 +49,8 @@
 - Favor server components unless client interactivity is required; mark client modules with the `"use client"` directive
 - Co-locate component styles or variants within the `app/` route segment where they are consumed
 - Keep copy constants and configuration in module scope to leverage static optimization
-- Keep shared theme changes in `app/globals.css` and homepage-only styling in `modules/landing/landing.module.css`. Keep the artwork media query in sync with `motion/useScene.ts`. Use `?motion=off` to compare static captures and `?motion=replay` for animation checks in development.
+- Keep homepage tokens, shell and shared controls in `modules/landing/landing.module.css`. Put component styles and breakpoints in the corresponding header, hero, artwork or footer CSS Module. Compose entrance animations from `motion/entrance.module.css` and keep artwork effects in `motion/artworkMotion.module.css`.
+- Keep the mobile breakpoint in the landing CSS Modules in sync with `motion/useScene.ts`. Use `?motion=off` to compare static captures and `?motion=replay` for animation checks in development.
 - Reference `.agent/coding-style.md` for deeper guidance and drop reusable snippets like client component templates in `.agent/` when they would help future updates
 
 ## Deployment Notes

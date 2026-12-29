@@ -4,7 +4,7 @@ import dayjs from "dayjs"
 import { previousDate } from "./calendar"
 import { ArtworkMotion } from "./motion/ArtworkMotion"
 import { DayNumber } from "./DayNumber"
-import styles from "./landing.module.css"
+import styles from "./artwork.module.css"
 import type { Scene, SceneState } from "./motion/useScene"
 import type { Artwork } from "./themes"
 

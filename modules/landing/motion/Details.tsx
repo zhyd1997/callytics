@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 
-import styles from "../landing.module.css"
+import styles from "./artworkMotion.module.css"
 import type { Paper } from "./geometry"
 import type { Scene } from "./useScene"
 

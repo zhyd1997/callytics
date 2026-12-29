@@ -12,7 +12,7 @@ import {
 import { SITE_CONFIG } from "@/constants/site"
 
 import type { Access } from "./App"
-import styles from "./landing.module.css"
+import styles from "./header.module.css"
 
 const { githubUrl, links, name } = SITE_CONFIG
 

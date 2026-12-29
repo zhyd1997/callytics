@@ -4,7 +4,7 @@ import Link from "next/link"
 
 import { SITE_CONFIG } from "@/constants/site"
 
-import styles from "./landing.module.css"
+import styles from "./footer.module.css"
 
 const { githubUrl, links, name } = SITE_CONFIG
 

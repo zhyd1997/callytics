@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react"
 
 import type { Access } from "./App"
 import { LandingArtwork } from "./LandingArtwork"
-import styles from "./landing.module.css"
+import styles from "./hero.module.css"
 import type { SceneState } from "./motion/useScene"
 import { defaultCopy, type LandingTheme } from "./themes"
 

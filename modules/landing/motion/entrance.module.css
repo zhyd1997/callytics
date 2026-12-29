@@ -1,0 +1,67 @@
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise, 0);
+    scale: var(--from-size, 1);
+  }
+}
+
+@keyframes uncover {
+  from {
+    clip-path: inset(0 -8% 100%);
+    transform: translateY(0.45em);
+  }
+  to {
+    clip-path: inset(-20% -8%);
+    transform: none;
+  }
+}
+
+.header {
+  --rise: -8px;
+  animation: arrive 400ms var(--enter) backwards;
+}
+
+.copy h1 span {
+  animation: uncover 600ms var(--enter) 80ms backwards;
+}
+
+.copy h1 span + span {
+  animation-delay: 160ms;
+}
+
+.copy p {
+  --rise: 12px;
+  animation: arrive 500ms var(--enter) 250ms backwards;
+}
+
+.action {
+  --rise: 10px;
+  animation: arrive 450ms var(--enter) 330ms backwards;
+}
+
+.stage {
+  --from-size: 0.985;
+  transform-origin: 58% 80%;
+  animation: arrive 820ms var(--enter) backwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-landing-theme]:not([data-motion="off"]) .footer[data-reveal="waiting"]:not(:focus-within) {
+    opacity: 0;
+  }
+
+  .footer[data-reveal="visible"] {
+    --rise: 8px;
+    animation: arrive 400ms ease-out backwards;
+  }
+}
+
+[data-entered] .header,
+[data-entered] .copy h1 span,
+[data-entered] .copy p,
+[data-entered] .action,
+[data-entered] .stage,
+[data-entered] .footer {
+  animation: none;
+}
