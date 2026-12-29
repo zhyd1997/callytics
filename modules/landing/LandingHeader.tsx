@@ -28,7 +28,7 @@ function MobileMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-44 motion-reduce:animate-none [&_[role=menuitem]]:min-h-11"
+        className={`${styles.menu} min-w-44 [&_[role=menuitem]]:min-h-11`}
       >
         <DropdownMenuItem asChild>
           <Link href={links.overview}>Overview</Link>
@@ -59,14 +59,14 @@ export function LandingHeader({ access }: { access: Access }) {
             width={80}
             height={80}
             alt=""
-            className="dark:hidden"
+            className={styles.moon}
           />
           <Image
             src="/logo/callytics-logo-dark.png"
             width={80}
             height={80}
             alt=""
-            className="hidden dark:block"
+            className={styles.sun}
           />
         </span>
         {name}
@@ -89,8 +89,8 @@ export function LandingHeader({ access }: { access: Access }) {
         </a>
         <ModeToggle>
           <button className={styles.toggle} aria-label="Toggle theme">
-            <Moon className="dark:hidden" aria-hidden />
-            <Sun className="hidden dark:block" aria-hidden />
+            <Moon className={styles.moon} aria-hidden />
+            <Sun className={styles.sun} aria-hidden />
           </button>
         </ModeToggle>
         <span className={styles.divider} />

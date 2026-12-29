@@ -40,3 +40,21 @@ export const untilMidnight = (now: Date) => {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   return next.getTime() - now.getTime()
 }
+
+export const previousDate = (date: string) => dayjs(date).subtract(1, "day").format("YYYY-MM-DD")
+
+export const motionPreview = (search: string) => {
+  const mode = new URLSearchParams(search).get("motion")
+  return mode === "off" || mode === "replay" ? mode : undefined
+}
+
+export const shouldPlay = (
+  previous: { theme: LandingTheme; date: string } | undefined,
+  theme: LandingTheme,
+  date: string,
+  entrance: boolean
+) => {
+  if (!previous) return entrance
+  if (previous.theme.id !== theme.id) return theme.artwork.type === "paper-cut"
+  return previous.date !== date && theme.artwork.type === "calendar"
+}

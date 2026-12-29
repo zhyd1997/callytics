@@ -1,19 +1,12 @@
-import { useSyncExternalStore } from "react"
+import { useRef, useLayoutEffect, type CSSProperties } from "react"
 import dayjs from "dayjs"
-import Image from "next/image"
-import { useTheme } from "next-themes"
 
+import { previousDate } from "./calendar"
+import { ArtworkMotion } from "./motion/ArtworkMotion"
 import { DayNumber } from "./DayNumber"
 import styles from "./landing.module.css"
+import type { Scene, SceneState } from "./motion/useScene"
 import type { Artwork } from "./themes"
-
-const mobileQuery = "(max-width: 56rem), (max-aspect-ratio: 5/6)"
-const isMobile = () => window.matchMedia(mobileQuery).matches
-const subscribe = (refresh: () => void) => {
-  const query = window.matchMedia(mobileQuery)
-  query.addEventListener("change", refresh)
-  return () => query.removeEventListener("change", refresh)
-}
 
 type DateProps = {
   surface: Artwork["desktop"]
@@ -60,37 +53,115 @@ function CalendarDate({ surface, date, lunarDates }: DateProps) {
   )
 }
 
-export function LandingArtwork({ artwork, date }: { artwork: Artwork; date: string | null }) {
-  const { resolvedTheme } = useTheme()
-  const mode = resolvedTheme === "dark" ? "dark" : "light"
-  const small = useSyncExternalStore(subscribe, isMobile, () => false)
-  const surface = small && artwork.mobile ? artwork.mobile : artwork.desktop
-  const calendar = artwork.type === "calendar"
+function Photograph({ scene }: { scene: Scene }) {
+  const host = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const node = host.current
+    const { image } = scene
+    node?.replaceChildren(image)
+    return () => {
+      if (node && image.parentNode === node) node.removeChild(image)
+    }
+  }, [scene])
+  return <span ref={host} />
+}
 
+function Outgoing({ scene, artwork }: { scene: Scene; artwork: Artwork }) {
+  const layer = useRef<HTMLDivElement>(null)
+  const interrupted = useRef<{ scene: Scene; opacity: number } | null>(null)
+  const old = scene.theme.artwork
+  useLayoutEffect(() => {
+    const node = layer.current
+    if (!node?.animate) return
+    // On reversal, continue from the fraction already exposed underneath.
+    const last = interrupted.current
+    const opacity = last && last.scene !== scene ? 1 - last.opacity : 1
+    const timing: KeyframeAnimationOptions = {
+      duration: 500 * opacity,
+      easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+      fill: "forwards",
+    }
+    const fadeOut = node.animate([{ opacity }, { opacity: 0 }], timing)
+    const current = node.previousElementSibling
+    const fadeIn = current?.animate([{ opacity: 1 - opacity }, { opacity: 1 }], timing)
+    // CSS and Web Animations can otherwise start a frame apart at the photo edges.
+    const lighting = node
+      .closest("[data-mode]")
+      ?.getAnimations()
+      .find(
+        (animation) =>
+          "transitionProperty" in animation && animation.transitionProperty === "background-color"
+      )
+    if (lighting) {
+      void lighting.ready
+        .then(() => {
+          if (lighting.startTime === null || fadeOut.playState === "idle") return
+          fadeOut.startTime = lighting.startTime
+          if (fadeIn) fadeIn.startTime = lighting.startTime
+        })
+        .catch(() => {})
+    }
+    return () => {
+      interrupted.current = { scene, opacity: Number(getComputedStyle(node).opacity) }
+      fadeIn?.cancel()
+      fadeOut.cancel()
+    }
+  }, [scene])
+  return (
+    <div
+      ref={layer}
+      className={styles.previous}
+      aria-hidden
+      style={
+        {
+          "--old-width": `${(old.width / artwork.width) * 100}%`,
+          "--old-ratio": `${scene.surface.width} / ${scene.surface.height}`,
+        } as CSSProperties
+      }
+    >
+      <Photograph scene={scene} />
+      {old.type === "calendar" && (
+        <CalendarDate surface={scene.surface} date={scene.date} lunarDates={old.lunarDates} />
+      )}
+    </div>
+  )
+}
+
+export function LandingArtwork({ active, previous, off }: SceneState) {
+  const artwork = active?.theme.artwork
   return (
     <div className={styles.artwork}>
-      {date && resolvedTheme && (
-        <>
-          <Image
-            src={surface[mode]}
-            width={surface.width}
-            height={surface.height}
-            loading="eager"
-            fetchPriority="high"
-            unoptimized
-            alt={calendar ? "" : artwork.alt}
-          />
-
-          {calendar && (
-            <>
-              <time className="sr-only" dateTime={date}>
-                {dayjs(date).format("MMMM D, YYYY")}{" "}
-                <span lang="zh">{artwork.lunarDates?.[date]}</span>
-              </time>
-              <CalendarDate surface={surface} date={date} lunarDates={artwork.lunarDates} />
-            </>
+      {active && artwork && (
+        <div className={styles.stage}>
+          <div className={styles.current}>
+            <div className={styles.still}>
+              <Photograph scene={active} />
+              {artwork.type === "calendar" && (
+                <CalendarDate
+                  surface={active.surface}
+                  date={active.date}
+                  lunarDates={artwork.lunarDates}
+                />
+              )}
+            </div>
+            <ArtworkMotion key={active.image.src + active.date} scene={active} off={off}>
+              {artwork.type === "calendar" && (
+                <CalendarDate
+                  surface={active.surface}
+                  date={previousDate(active.date)}
+                  lunarDates={artwork.lunarDates}
+                />
+              )}
+            </ArtworkMotion>
+          </div>
+          {previous && !off && <Outgoing scene={previous} artwork={artwork} />}
+          {artwork.type === "calendar" && (
+            <time className="sr-only" dateTime={active.date}>
+              {dayjs(active.date).format("MMMM D, YYYY")}{" "}
+              <span lang="zh">{artwork.lunarDates?.[active.date]}</span>
+            </time>
           )}
-        </>
+        </div>
       )}
     </div>
   )

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type CSSProperties } from "react"
+import { useRef, useEffect, useState, type CSSProperties } from "react"
 import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
@@ -12,6 +12,7 @@ import { Hero } from "./Hero"
 import { LandingHeader } from "./LandingHeader"
 import styles from "./landing.module.css"
 import { defaultTheme, type LandingTheme } from "./themes"
+import { useScene } from "./motion/useScene"
 import { useLocalDate } from "./useLocalDate"
 
 const palette = (mode: "light" | "dark", colors: LandingTheme["light"]) =>
@@ -39,11 +40,17 @@ export type Access = {
 
 export function App({ className }: { className: string }) {
   const today = useLocalDate()
-  const { date, theme } =
+  const { date, theme: target } =
     process.env.NODE_ENV === "development" && today
       ? resolvePreview(window.location.search, today)
       : { date: today, theme: today ? resolveTheme(today) : defaultTheme }
 
+  const scene = useScene(target, date)
+  const theme = scene.active?.theme ?? target
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (scene.off && root.current) root.current.dataset.entered = "true"
+  }, [scene.off])
   const { data, isPending, error } = authClient.useSession()
   const [connecting, setConnecting] = useState(false)
   const connect = async () => {
@@ -62,13 +69,16 @@ export function App({ className }: { className: string }) {
   return (
     <div
       className={`${styles.page} ${className}`}
+      ref={root}
       data-landing-theme={theme.id}
+      data-mode={scene.active?.mode}
+      data-motion={scene.off ? "off" : undefined}
       data-artwork={theme.artwork.type}
       style={themeStyle(theme)}
     >
       <div className={styles.container}>
         <LandingHeader access={access} />
-        <Hero theme={theme} date={date} access={access} />
+        <Hero theme={theme} scene={scene} access={access} />
         <Footer year={date?.slice(0, 4)} />
       </div>
     </div>
