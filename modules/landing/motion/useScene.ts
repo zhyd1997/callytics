@@ -73,24 +73,21 @@ export function useScene(theme: LandingTheme, date: string | null) {
     if (same && active.date === date) return
 
     let cancelled = false
+    const keepPhotograph = () => {
+      if (cancelled || !active || (active.mode === mode && active.date === date)) return
+      setDisplay({ active: { ...active, mode, date, play: false } })
+    }
+
     const load = async () => {
       let image: HTMLImageElement
       try {
         image = same ? active.image : await decode(surface[mode], artwork)
       } catch {
-        if (cancelled || active?.theme === theme) {
-          if (!cancelled && active && active.date !== date) {
-            setDisplay({ active: { ...active, date, play: false } })
-          }
-          return
-        }
+        if (cancelled || active?.theme === theme) return keepPhotograph()
         try {
           image = await decode(surface[mode === "dark" ? "light" : "dark"], artwork)
         } catch {
-          if (!cancelled && active && active.date !== date) {
-            setDisplay({ active: { ...active, date, play: false } })
-          }
-          return
+          return keepPhotograph()
         }
       }
       // Let next-themes remove its temporary global transition suppression.
