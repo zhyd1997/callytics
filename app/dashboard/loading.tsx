@@ -1,9 +1,23 @@
+import s from "@/modules/dashboard/overview/overview.module.css";
+
 export default function DashboardLoading() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <span className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        <p className="text-sm text-muted-foreground">Loading dashboard…</p>
+    <div className={s.page} role="status" aria-busy="true">
+      <span className="sr-only">Loading dashboard…</span>
+      <div className={s.header}>
+        <div className={s.headerInner}>Callytics</div>
+      </div>
+      <div className={s.layout}>
+        <div className={s.week}>
+          <div className={s.placeholder} />
+          <div className={s.placeholder} />
+          <div className={s.placeholder} />
+          <div className={s.placeholder} />
+        </div>
+        <div className={s.agenda}>
+          <div className={s.placeholder} />
+          <div className={s.placeholder} />
+        </div>
       </div>
     </div>
   );

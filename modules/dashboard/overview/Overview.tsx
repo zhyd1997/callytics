@@ -1,0 +1,60 @@
+"use client";
+
+import { useEffect, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Agenda } from "./Agenda";
+import { DashboardHeader } from "./Header";
+import { Week } from "./Week";
+import type { Overview } from "./model";
+import s from "./overview.module.css";
+
+export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: boolean }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [pending, transition] = useTransition();
+
+  const select = (key: "week" | "day", date?: string) => {
+    const next = new URLSearchParams(params);
+    if (date) next.set(key, date);
+    else next.delete(key);
+    transition(() => router.replace(pathname + (next.size ? "?" + next : ""), { scroll: false }));
+  };
+
+  useEffect(() => {
+    if (demo) return;
+    const refresh = () => {
+      if (!document.hidden) router.refresh();
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) refresh();
+    };
+    let change = data.nextMidnight;
+    for (const item of [...data.meetings, ...(data.separateDay ?? [])]) {
+      if (item.start > data.now) change = Math.min(change, item.start);
+      if (item.end > data.now) change = Math.min(change, item.end);
+    }
+    const timer = window.setTimeout(refresh, Math.max(1000, change - Date.now() + 250));
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [data, demo, router]);
+
+  return (
+    <div className={s.page}>
+      <DashboardHeader data={data} demo={demo} name={data.name} avatar={data.avatar} />
+      <main className={s.layout} aria-busy={pending}>
+        <Week
+          key={"week-" + data.week}
+          data={data}
+          select={(date) => select("week", date ?? (demo ? data.today : undefined))}
+        />
+        <Agenda key={"day-" + data.day} data={data} select={(date) => select("day", date)} />
+      </main>
+    </div>
+  );
+}

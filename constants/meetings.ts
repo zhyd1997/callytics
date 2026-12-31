@@ -7,19 +7,6 @@ function deterministicInt(min: number, max: number, seed: number) {
   return Math.floor(normalized * (max - min + 1)) + min;
 }
 
-function daysInMonth(year: number, month0: number) {
-  return new Date(year, month0 + 1, 0).getDate();
-}
-
-function deterministicUtcIsoIn(year: number, month0: number, seed: number) {
-  const dmax = daysInMonth(year, month0);
-  const d = deterministicInt(1, dmax, seed);
-  const h = deterministicInt(0, 23, seed + 1);
-  const m = deterministicInt(0, 59, seed + 2);
-  const s = deterministicInt(0, 59, seed + 3);
-  return new Date(Date.UTC(year, month0, d, h, m, s)).toISOString();
-}
-
 // Helper function to add days to a date
 function addDays(date: Date, days: number): Date {
   const result = new Date(date);
@@ -377,7 +364,7 @@ function generateMeetingFromTemplate(template: MeetingTemplate, baseId: number):
  * @returns Meeting object with status, data, pagination, and error fields
  */
 export function generateMeetingData(): Meeting {
-  const meetingsData = MEETING_TEMPLATES.map((template, index) =>
+  const meetingsData = MEETING_TEMPLATES.map((template) =>
     generateMeetingFromTemplate(template, template.id)
   );
 

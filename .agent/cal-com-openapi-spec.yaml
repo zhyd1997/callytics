@@ -1,255 +1,81 @@
-# Cal.com API v2 OpenAPI specification excerpt.
-# Source: https://cal.com/docs/api-reference/v2/bookings/get-all-bookings
-# Update this file whenever the upstream spec changes.
-
-"/v2/bookings": {
-  "get": {
-    "operationId": "BookingsController_2024_08_13_getBookings",
-    "summary": "Get all bookings",
-    "description": "<Note>Please make sure to pass in the cal-api-version header value as mentioned in the Headers section. Not passing the correct value will default to an older version of this endpoint.</Note>",
-    "parameters": [
-      {
-        "name": "cal-api-version",
-        "in": "header",
-        "description": "Must be set to 2024-08-13. If not set to this value, the endpoint will default to an older version.",
-        "required": true,
-        "schema": {
-          "type": "string",
-          "default": "2024-08-13"
-        }
-      },
-      {
-        "name": "status",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings by status. If you want to filter by multiple statuses, separate them with a comma.",
-        "example": "?status=upcoming,past",
-        "schema": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": ["upcoming", "recurring", "past", "cancelled", "unconfirmed"]
-          }
-        }
-      },
-      {
-        "name": "attendeeEmail",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings by the attendee's email address.",
-        "example": "example@domain.com",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "attendeeName",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings by the attendee's name.",
-        "example": "John Doe",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "bookingUid",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings by the booking Uid.",
-        "example": "2NtaeaVcKfpmSZ4CthFdfk",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "eventTypeIds",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings by event type ids belonging to the user. Event type ids must be separated by a comma.",
-        "example": "?eventTypeIds=100,200",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "eventTypeId",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings by event type id belonging to the user.",
-        "example": "?eventTypeId=100",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "teamsIds",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings by team ids that user is part of. Team ids must be separated by a comma.",
-        "example": "?teamIds=50,60",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "teamId",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings by team id that user is part of",
-        "example": "?teamId=50",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "afterStart",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings with start after this date string.",
-        "example": "?afterStart=2025-03-07T10:00:00.000Z",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "beforeEnd",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings with end before this date string.",
-        "example": "?beforeEnd=2025-03-07T11:00:00.000Z",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "afterCreatedAt",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings that have been created after this date string.",
-        "example": "?afterCreatedAt=2025-03-07T10:00:00.000Z",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "beforeCreatedAt",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings that have been created before this date string.",
-        "example": "?beforeCreatedAt=2025-03-14T11:00:00.000Z",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "afterUpdatedAt",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings that have been updated after this date string.",
-        "example": "?afterUpdatedAt=2025-03-07T10:00:00.000Z",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "beforeUpdatedAt",
-        "required": false,
-        "in": "query",
-        "description": "Filter bookings that have been updated before this date string.",
-        "example": "?beforeUpdatedAt=2025-03-14T11:00:00.000Z",
-        "schema": {
-          "type": "string"
-        }
-      },
-      {
-        "name": "sortStart",
-        "required": false,
-        "in": "query",
-        "description": "Sort results by their start time in ascending or descending order.",
-        "example": "?sortStart=asc OR ?sortStart=desc",
-        "schema": {
-          "enum": ["asc", "desc"],
-          "type": "string"
-        }
-      },
-      {
-        "name": "sortEnd",
-        "required": false,
-        "in": "query",
-        "description": "Sort results by their end time in ascending or descending order.",
-        "example": "?sortEnd=asc OR ?sortEnd=desc",
-        "schema": {
-          "enum": ["asc", "desc"],
-          "type": "string"
-        }
-      },
-      {
-        "name": "sortCreated",
-        "required": false,
-        "in": "query",
-        "description": "Sort results by their creation time (when booking was made) in ascending or descending order.",
-        "example": "?sortCreated=asc OR ?sortCreated=desc",
-        "schema": {
-          "enum": ["asc", "desc"],
-          "type": "string"
-        }
-      },
-      {
-        "name": "sortUpdatedAt",
-        "required": false,
-        "in": "query",
-        "description": "Sort results by their updated time (for example when booking status changes) in ascending or descending order.",
-        "example": "?sortUpdated=asc OR ?sortUpdated=desc",
-        "schema": {
-          "enum": ["asc", "desc"],
-          "type": "string"
-        }
-      },
-      {
-        "name": "take",
-        "required": false,
-        "in": "query",
-        "description": "The number of items to return",
-        "example": 10,
-        "schema": {
-          "default": 100,
-          "type": "number"
-        }
-      },
-      {
-        "name": "skip",
-        "required": false,
-        "in": "query",
-        "description": "The number of items to skip",
-        "example": 0,
-        "schema": {
-          "default": 0,
-          "type": "number"
-        }
-      },
-      {
-        "name": "Authorization",
-        "in": "header",
-        "description": "value must be `Bearer <token>` where `<token>` is api key prefixed with cal_ or managed user access token",
-        "required": true,
-        "schema": {
-          "type": "string"
-        }
-      }
-    ],
-    "responses": {
-      "200": {
-        "description": "",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/GetBookingsOutput_2024_08_13"
-            }
-          }
-        }
-      }
-    },
-    "tags": ["Bookings"]
-  }
-}
+# OpenAPI excerpt for Overview, limited to consumed fields.
+# https://cal.com/docs/api-reference/v2/bookings/get-all-bookings
+# https://cal.com/docs/api-reference/v2/me/get-my-profile
+# Legacy Insights, summary and /api/cal/bookings use 2024-08-13 with take/skip.
+"/v2/me":
+  get:
+    summary: Read the connected profile (PROFILE_READ)
+    parameters:
+      - { name: Authorization, in: header, required: true, schema: { type: string } }
+    responses:
+      "200":
+        description: Account and local display preferences
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, data]
+              properties:
+                status: { type: string, enum: [success, error] }
+                data:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    name: { type: string, nullable: true }
+                    username: { type: string, nullable: true }
+                    email: { type: string, format: email }
+                    avatarUrl: { type: string, nullable: true }
+                    timeZone: { type: string }
+                    timeFormat: { type: integer, enum: [12, 24] }
+                    weekStart: { type: string }
+"/v2/bookings":
+  get:
+    summary: List bookings (BOOKING_READ)
+    parameters:
+      - { name: Authorization, in: header, required: true, schema: { type: string } }
+      - name: cal-api-version
+        in: header
+        required: true
+        schema: { type: string, enum: ["2026-05-01"] }
+      - name: status
+        in: query
+        schema: { type: string, enum: [upcoming, recurring, past, cancelled, unconfirmed] }
+      - { name: afterStart, in: query, schema: { type: string, format: date-time } }
+      - { name: beforeEnd, in: query, schema: { type: string, format: date-time } }
+      - { name: cursor, in: query, schema: { type: string }, description: Omit on the first request }
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+    responses:
+      "200":
+        description: Cursor page on success. Reject error envelopes before aggregation.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, data, pagination]
+              properties:
+                status: { type: string, enum: [success] }
+                data:
+                  type: array
+                  items:
+                    type: object
+                    required: [uid, start, end, status]
+                    properties:
+                      uid: { type: string }
+                      status: { type: string, example: accepted }
+                      start: { type: string, format: date-time }
+                      end: { type: string, format: date-time }
+                      duration: { type: number }
+                      title: { type: string }
+                      eventTypeId: { type: integer, nullable: true }
+                      eventType: { type: object, nullable: true }
+                      rescheduledToUid: { type: string, nullable: true }
+                      location: { type: string, nullable: true }
+                      meetingUrl: { type: string, nullable: true }
+                      hosts: { type: array, items: { type: object } }
+                      attendees: { type: array, items: { type: object } }
+                pagination:
+                  type: object
+                  required: [hasMore]
+                  properties:
+                    hasMore: { type: boolean }
+                    nextCursor: { type: string, nullable: true }

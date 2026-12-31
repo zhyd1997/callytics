@@ -92,58 +92,53 @@ const resolveApiVersion = (apiVersion?: string) => {
 export const fetchCalBookings = async (
   options: FetchCalBookingsOptions,
 ): Promise<unknown> => {
-  try {
-    const {
-      accessToken,
-      query,
-      signal,
-      baseUrl,
-      apiVersion,
-      fetchImpl = fetch,
-    } = options;
+  const {
+    accessToken,
+    query,
+    signal,
+    baseUrl,
+    apiVersion,
+    fetchImpl = fetch,
+  } = options;
 
-    if (!accessToken || typeof accessToken !== "string") {
-      throw new Error("A valid Cal.com access token is required.");
-    }
-
-    const trimmedToken = accessToken.trim();
-    if (!trimmedToken) {
-      throw new Error("Cal.com access token cannot be empty.");
-    }
-
-    const resolvedBaseUrl = resolveBaseUrl(baseUrl);
-    const resolvedApiVersion = resolveApiVersion(apiVersion);
-
-    const url = `${resolvedBaseUrl}${CAL_BOOKINGS_ENDPOINT}${buildQueryString(query)}`;
-
-    const response = await fetchImpl(url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${trimmedToken}`,
-        Accept: "application/json",
-        "cal-api-version": resolvedApiVersion,
-      },
-      signal,
-      cache: "no-store",
-    });
-
-    const payload = await response
-      .json()
-      .catch(() => ({
-        error: "Failed to parse response body as JSON.",
-      }));
-
-    if (!response.ok) {
-      throw new CalBookingsApiError(
-        "Cal.com bookings request failed.",
-        response.status,
-        JSON.stringify(payload),
-      );
-    }
-
-    return payload;
-  } catch (error) {
-    console.error("Failed to fetch Cal.com bookings", error);
-    throw error;
+  if (!accessToken || typeof accessToken !== "string") {
+    throw new Error("A valid Cal.com access token is required.");
   }
+
+  const trimmedToken = accessToken.trim();
+  if (!trimmedToken) {
+    throw new Error("Cal.com access token cannot be empty.");
+  }
+
+  const resolvedBaseUrl = resolveBaseUrl(baseUrl);
+  const resolvedApiVersion = resolveApiVersion(apiVersion);
+
+  const url = `${resolvedBaseUrl}${CAL_BOOKINGS_ENDPOINT}${buildQueryString(query)}`;
+
+  const response = await fetchImpl(url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${trimmedToken}`,
+      Accept: "application/json",
+      "cal-api-version": resolvedApiVersion,
+    },
+    signal,
+    cache: "no-store",
+  });
+
+  const payload = await response
+    .json()
+    .catch(() => ({
+      error: "Failed to parse response body as JSON.",
+    }));
+
+  if (!response.ok) {
+    throw new CalBookingsApiError(
+      "Cal.com bookings request failed.",
+      response.status,
+      JSON.stringify(payload),
+    );
+  }
+
+  return payload;
 };

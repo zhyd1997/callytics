@@ -4,8 +4,8 @@
 - Callytics is a lightweight analytics dashboard for Cal.com users.
 - Get instant insights into meetings, event types, and booking trends without a custom backend.
 - Built with Next.js 16, Tailwind CSS v4, and Prisma.
-- Cal.com OAuth 2.0 flow authenticates users via Next.js async cookies and exchanges tokens at `https://api.cal.com/v2/oauth/token`.
-- The landing page uses component CSS Modules in `modules/landing/`. The dashboard keeps the shared tokens in `app/globals.css`.
+- Cal.com OAuth 2.0 flow authenticates users via Better Auth and exchanges tokens at `https://app.cal.com/api/auth/oauth/token`.
+- The landing page uses component CSS Modules in `modules/landing/`. Overview styles are scoped in `modules/dashboard/overview/overview.module.css`.
 
 ## Code Map
 - `app/layout.tsx`: root layout, font loading, metadata, and analytics wiring
@@ -18,23 +18,25 @@
 - `modules/landing/LandingArtwork.tsx`: decoded artwork crossfade and SVG calendar typography
 - `modules/landing/motion/useScene.ts`: responsive image selection, session playback and reduced motion
 - `modules/landing/motion/ArtworkMotion.tsx`: replay button, visibility and frame lifecycle for the lazy page-turn and paper-cut renderers
-- `modules/dashboard/App.tsx`: client dashboard shell with Cal.com gradients and analytics modules
+- `modules/dashboard/overview/`: weekly metrics, activity, calendar, daily agenda and header
+- `modules/dashboard/App.tsx`: existing analytics workspace under Insights
+- `app/demo/fixture.ts`: demo-only timeline and example week
 - `app/page.tsx`: static landing entry with route-scoped Inter
-- `app/dashboard/page.tsx`: server component entry point that renders the dashboard `App`
+- `app/dashboard/page.tsx`: authenticated server entry point for Overview and Insights
 - `app/dashboard/loading.tsx`: route-level loading fallback for the dashboard
 - `app/dashboard/error.tsx`: client-side error boundary for the dashboard route
 - `app/api/cal/bookings/route.ts`: proxy to Cal.com bookings endpoint enforcing DTO validation and auth pre-checks
 - `app/globals.css`: global styles, Tailwind resets, and custom tokens
 - `public/`: static assets (favicon, etc.) served as-is by Next.js
 - `eslint.config.mjs`: workspace lint rules; lint runs with `pnpm lint`
-- `app/api/cal/oauth/callback/route.ts`: Cal.com OAuth 2.0 redirect handler exchanging auth codes for tokens ([docs](https://cal.com/docs/api-reference/v2/oauth-clients/))
+- `app/api/cal/oauth/callback/route.ts`: forwards the Cal.com OAuth callback to Better Auth ([docs](https://cal.com/docs/api-reference/v2/oauth))
 - `lib/auth/refresh-token.ts`: Auto-refresh utilities for Cal.com OAuth tokens; `getValidAccessToken(userId)` returns valid tokens, refreshing if expired
 - `constants/oauth.ts`: Cal.com OAuth endpoints including `CAL_REFRESH_TOKEN_URL`
-- `lib/schemas/calBookings.ts`: Zod schemas for Cal.com bookings payloads plus server-action input validation
+- `lib/schemas/calBookings.ts`: legacy offset-based API schemas
 - `lib/dto/calBookings.ts`: Normalization helpers and higher-level getters (summary, top bookings) built atop the DAL
 - `lib/dal/calBookings.ts`: Low-level fetchers returning raw Cal.com API responses with typed error handling
 - `app/(marketing)/waitlist/actions.ts`: server action for waitlist joins used by landing UI
-- `app/(dashboard)/bookings/actions.ts`: server action wrapper around Cal bookings DAL for dashboard flows; uses auto-refresh tokens
+- `app/(dashboard)/bookings/actions.ts`: server-only dashboard loader for one verified session and token per load
 
 ## Local Development
 - Install deps with `pnpm install` (Node 18.18+ recommended for Next 16)
@@ -43,6 +45,7 @@
 
 ## Testing & Quality
 - Run `node --import tsx --test modules/landing/calendar.test.ts` for calendar and theme tests. See README for local previews.
+- Run `node --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts` for OAuth fixtures and Overview data tests.
 - Run `pnpm lint` before committing; ESLint is the current quality gate
 
 ## Conventions
@@ -62,15 +65,14 @@
 - Additional routes, data sources, or APIs needed to move beyond the placeholder copy
 
 ## Integration Notes
-- Replace mock meeting data by invoking `fetchCalBookingsAction` in server components or delegating via `/api/cal/bookings` for client-side usage.
-- Map `NormalizedCalBookingsResponse.items` into `Meeting` domain objects to keep dashboard modules typed until Cal data replaces mocks.
-- Thread authenticated Cal.com access tokens through cookies or secure storage so both the server action and API route can read them without exposing secrets client-side.
+- Overview uses `lib/dal/calProfile.ts`, `lib/dal/overview.ts`, `lib/schemas/overview.ts` and `lib/dto/overview.ts` for the profile, cursor contract (2026-05-01), local boundaries and minimal browser data. Keep credentials and participant processing on the server.
+- Keep `/api/cal/bookings`, Insights and older summary helpers on the separate offset-based contract. Never pass access tokens from Overview to the proxy.
 - Call `fetchCalBookingSummaryByStatus` when you only need aggregate counts per status; it fetches a single booking slice and returns `{ status, totalItems }`.
 - Use `fetchTopUpdatedBookings` to retrieve the three most recently updated bookings with `{ data, error, totalItems }`, where `totalItems` honors the API's pagination counts.
 
 ## Token Refresh
 - Access tokens are automatically refreshed when expired (or within 5 minutes of expiry)
-- Server actions use `getValidAccessToken(userId)` from `lib/auth/refresh-token.ts` which handles refresh transparently
+- Server loaders use `getValidAccessToken(userId)` from `lib/auth/refresh-token.ts` which handles refresh transparently
 - Refresh tokens are stored in the `Account` table via Better Auth's genericOAuth plugin
 - The refresh flow calls Cal.com's `POST https://app.cal.com/api/auth/oauth/refreshToken` endpoint
 - If a refresh token expires or fails, users must re-authenticate via OAuth

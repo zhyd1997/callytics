@@ -16,10 +16,10 @@ interface MeetingTimelineProps {
 
 interface TrendRow {
   readonly week: string
-  readonly accepted: number
-  readonly atRisk: number
-  readonly completed: number
-  readonly total: number
+  accepted: number
+  atRisk: number
+  completed: number
+  total: number
   readonly sortKey: string
 }
 
@@ -156,7 +156,7 @@ export function MeetingTimeline({ data }: MeetingTimelineProps) {
           transition={{ duration: 0.4 }}
           className="h-[240px] w-full rounded-xl border border-border/50 bg-background/70 p-3 sm:h-[280px] sm:rounded-2xl sm:p-4 lg:h-[320px]"
         >
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 220 }}>
             <AreaChart data={timelineData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
               <defs>
                 <linearGradient id="acceptedFill" x1="0" y1="0" x2="0" y2="1">
