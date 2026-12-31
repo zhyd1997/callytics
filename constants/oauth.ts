@@ -7,7 +7,6 @@
 export const PROVIDER_ID = "calcom"
 
 // Base URLs
-export const CAL_API_ROOT_URL = "https://api.cal.com"
 export const CAL_API_BASE_URL = "https://api.cal.com/v2"
 export const CAL_APP_BASE_URL = "https://app.cal.com"
 
