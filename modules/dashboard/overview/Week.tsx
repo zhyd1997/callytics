@@ -71,7 +71,7 @@ function Filters({
     return (
       <Drawer>
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-        <DrawerContent className="px-5 pb-8 font-sans">
+        <DrawerContent className={`${s.searchDialog} px-5 pb-8 font-sans`}>
           <DrawerTitle className="my-3 text-lg">Event type</DrawerTitle>
           <DrawerDescription>
             {types.size ? "Filter weekly statistics and recent meetings." : "No event types this week."}

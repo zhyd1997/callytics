@@ -13,10 +13,13 @@ import {
   Check,
   ChevronDown,
   LogOut,
+  Moon,
   Search,
+  Sun,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ModeToggle } from "@/components/mode-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -119,7 +122,7 @@ function MeetingSearch({
       }}
     >
       <DialogContent
-        className="max-h-[85dvh] overflow-auto font-sans"
+        className={`${s.searchDialog} max-h-[85dvh] overflow-auto font-sans`}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           opener.focus();
@@ -130,14 +133,14 @@ function MeetingSearch({
           {weekLabel(data.week)} · {data.zone}
         </DialogDescription>
         <input
-          className="rounded-md border px-3 py-2"
+          className={s.searchField}
           type="search"
           aria-label="Search meetings"
           placeholder="Search this week"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <ul className="divide-y overflow-auto">
+        <ul className={`${s.searchList} divide-y overflow-auto`}>
           {matches.map((item) => (
             <li key={item.uid} className="py-3">
               <strong className="block wrap-anywhere">{item.title}</strong>
@@ -208,6 +211,12 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
             <Search />
           </button>
         )}
+        <ModeToggle>
+          <button className={s.theme} aria-label="Toggle theme">
+            <Moon className={s.themeMoon} aria-hidden />
+            <Sun className={s.themeSun} aria-hidden />
+          </button>
+        </ModeToggle>
         <Account demo={demo} {...account} />
       </div>
       {searchOpener && data && (
