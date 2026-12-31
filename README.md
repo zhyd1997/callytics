@@ -7,7 +7,7 @@ Lightweight analytics for Cal.com workspaces. Callytics gives teams instant visi
 
 ## Features 💡
 - OAuth 2.0 flow for Cal.com accounts with stateful callback handling 🔐
-- Postgres-backed waitlist capture powered by Prisma Accelerate 📨
+- Postgres-backed waitlist capture powered by Prisma Accelerate, currently unused by the landing UI 📨
 - Interactive landing hero styled to mirror Cal.com's product aesthetic and OAuth CTA ⚡️
 - Weekly analytics, event type filters, and a daily agenda in your Cal.com time zone 📈
 - Turbopack-enabled Next.js 16 app router with Tailwind CSS v4 styling ⚡️
@@ -94,7 +94,7 @@ The refresh logic is implemented in `lib/auth/refresh-token.ts` and integrated i
 ### Database & Prisma 🗄️
 - Prisma schema lives in `prisma/schema.prisma` and generates the client under `app/generated/prisma`.
 - Migrations are stored in `prisma/migrations`. Apply them with `pnpm prisma migrate dev` for local development or `pnpm prisma migrate deploy` in CI/CD.
-- The waitlist module writes to the `waitlist_entries` table via `lib/dal/waitlist.ts`.
+- The waitlist module writes to the `waitlist_entries` table via `lib/dal/waitlist.ts`. The current landing page does not expose a waitlist form.
 
 ## Available Scripts 🧰
 - `pnpm dev` – start the Next.js dev server with Turbopack
