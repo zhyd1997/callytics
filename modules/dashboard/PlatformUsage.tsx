@@ -140,7 +140,7 @@ export function PlatformUsage({ data }: PlatformUsageProps) {
           transition={{ duration: 0.4 }}
           className="h-[220px] w-full mb-3 sm:h-[260px] sm:mb-4 lg:h-[300px]"
         >
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 220 }}>
             <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
               <XAxis

@@ -11,7 +11,6 @@ import {
 } from "lucide-react"
 import { motion } from "motion/react"
 
-import { MEETING_DATA } from "@/constants/meetings"
 import type { MeetingCollection, MeetingRecord } from "@/lib/types/meeting"
 import { removeSelfMeetings } from "@/lib/utils/meetings"
 import {
@@ -40,7 +39,7 @@ import {
 } from "./utils/insights"
 
 interface DashboardAppProps {
-  readonly initialMeetings?: MeetingCollection
+  readonly initialMeetings: MeetingCollection
 }
 
 const DEFAULT_FILTERS: DashboardFiltersState = {
@@ -93,13 +92,9 @@ const SAVED_VIEWS = [
 ] as const
 
 export const App: FC<DashboardAppProps> = ({ initialMeetings }) => {
-  const meetingData = useMemo<MeetingCollection>(() => {
-    return initialMeetings ?? MEETING_DATA.data
-  }, [initialMeetings])
-
   const filteredMeetings = useMemo<MeetingRecord[]>(() => {
-    return removeSelfMeetings(meetingData)
-  }, [meetingData])
+    return removeSelfMeetings(initialMeetings)
+  }, [initialMeetings])
 
   const [filters, setFilters] = useState<DashboardFiltersState>(DEFAULT_FILTERS)
 
@@ -378,7 +373,7 @@ export const App: FC<DashboardAppProps> = ({ initialMeetings }) => {
                 animate="animate"
                 transition={createTransition(0.3)}
               >
-                <RecentMeetings data={visibleMeetings} />
+                <div id="meetings" className="scroll-mt-20"><RecentMeetings data={visibleMeetings} /></div>
               </motion.div>
               <motion.div
                 variants={fadeInFromRight}

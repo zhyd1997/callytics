@@ -1,54 +1,22 @@
-import { redirect } from "next/navigation";
+import { dashboardData } from "@/app/(dashboard)/bookings/actions";
+import { App } from "@/modules/dashboard/App";
+import { DashboardHeader } from "@/modules/dashboard/overview/Header";
+import { OverviewScreen } from "@/modules/dashboard/overview/Overview";
+import { LoadError } from "@/modules/dashboard/overview/LoadError";
+import type { PageQuery } from "@/modules/dashboard/overview/model";
 
-import { App as DashboardApp } from "@/modules/dashboard/App";
-import { mapCalBookingsToMeetingCollection } from "@/lib/dto/calBookings";
-import type { MeetingCollection } from "@/lib/types/meeting";
-import {
-  fetchCalBookingsAction,
-  fetchTopUpdatedBookingsAction,
-} from "@/app/(dashboard)/bookings/actions";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
-
-export default async function DashboardPage() {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  })
-
-  if (!session) {
-    redirect("/");
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<PageQuery> }) {
+  const result = await dashboardData(await searchParams);
+  if (result.kind === "error") return <LoadError {...result} />;
+  if (result.kind === "insights") {
+    return (
+      <>
+        <DashboardHeader insights name={result.name} avatar={result.avatar} />
+        <main>
+          <App initialMeetings={result.records} />
+        </main>
+      </>
+    );
   }
-
-  const [bookingsResponse, topUpdatedResponse] = await Promise.all([
-    fetchCalBookingsAction({
-      query: {
-        sortUpdatedAt: "desc",
-        take: 100,
-      },
-      userId: session.session.userId,
-    }),
-    fetchTopUpdatedBookingsAction({
-      query: {
-        sortUpdatedAt: "desc",
-        take: 100,
-      },
-      userId: session.session.userId,
-    }),
-  ]);
-
-  if (topUpdatedResponse.error) {
-    console.error("Top updated bookings action returned an error", topUpdatedResponse.error);
-    throw new Error("Failed to fetch top updated bookings");
-  }
-
-  const meetings: MeetingCollection =
-    bookingsResponse.data.length > 0
-      ? bookingsResponse.data
-      : mapCalBookingsToMeetingCollection(topUpdatedResponse.data ?? []);
-
-  return (
-    <DashboardApp
-      initialMeetings={meetings}
-    />
-  );
+  return <OverviewScreen data={result.data} />;
 }

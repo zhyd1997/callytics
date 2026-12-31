@@ -165,7 +165,7 @@ const calBookingsApiResponseSchema = z.object({
   status: z.enum(["success", "error"]),
   data: rawBookingsArraySchema,
   pagination: paginationSchema,
-  error: z.record(z.string(), z.unknown()).or(z.object({})),
+  error: z.record(z.string(), z.unknown()).nullish(),
 });
 
 // Legacy envelope formats for backward compatibility
@@ -206,12 +206,3 @@ export type CalBooking = z.infer<typeof calBookingSchema>;
 export type CalBookingsQuery = z.infer<typeof calBookingsQuerySchema>;
 export type CalBookingsPagination = z.infer<typeof paginationSchema>;
 export type CalBookingsApiResponse = z.infer<typeof calBookingsApiResponseSchema>;
-
-export const fetchCalBookingsActionSchema = z.object({
-  userId: z.string(),
-  query: calBookingsQuerySchema.optional(),
-  baseUrl: z.string().url().optional(),
-  apiVersion: z.string().min(1).optional(),
-});
-
-export type FetchCalBookingsActionInput = z.infer<typeof fetchCalBookingsActionSchema>;

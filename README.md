@@ -9,7 +9,7 @@ Lightweight analytics for Cal.com workspaces. Callytics gives teams instant visi
 - OAuth 2.0 flow for Cal.com accounts with stateful callback handling 🔐
 - Postgres-backed waitlist capture powered by Prisma Accelerate 📨
 - Interactive landing hero styled to mirror Cal.com's product aesthetic and OAuth CTA ⚡️
-- Analytics dashboard refreshed with the Cal.com palette, motion charts, and dark-mode friendly glows 📈
+- Weekly analytics, event type filters, and a daily agenda in your Cal.com time zone 📈
 - Turbopack-enabled Next.js 16 app router with Tailwind CSS v4 styling ⚡️
 
 ## Tech Stack 🛠️
@@ -30,33 +30,43 @@ Lightweight analytics for Cal.com workspaces. Callytics gives teams instant visi
 3. Run database migrations: `pnpm prisma migrate dev`
 4. Start the dev server: `pnpm dev` and visit [http://localhost:3000](http://localhost:3000) 🎯
 
-The `preinstall` script runs `prisma generate` so the generated client is always in sync. Turbopack handles hot reloading during development.
+The `preinstall` script generates an engine-free Prisma client for Accelerate. For a direct PostgreSQL URL, run `pnpm exec prisma generate` after installation to include the query engine. This does not run migrations. Turbopack handles hot reloading during development.
 
 ### Environment Variables 🌱
 | Variable | Required | Description | Default |
 | --- | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma | – |
-| `CAL_OAUTH_CLIENT_ID` | Yes | OAuth client ID from your Cal.com developer app | – |
-| `CAL_OAUTH_CLIENT_SECRET` | Yes | OAuth client secret from Cal.com | – |
+| `CAL_COM_CLIENT_ID` | Yes | OAuth client ID from your Cal.com developer app | – |
+| `CAL_COM_CLIENT_SECRET` | Yes | OAuth client secret from Cal.com | – |
 | `CAL_OAUTH_REDIRECT_URI` | Optional | Explicit redirect URI to override the auto-detected callback | `http://localhost:3000/api/cal/oauth/callback` |
-| `CAL_OAUTH_TOKEN_ENDPOINT` | Optional | Alternate Cal.com token endpoint (sandbox/self-hosted) | `https://api.cal.com/v2/oauth/token` |
+| `CAL_OAUTH_TOKEN_ENDPOINT` | Optional | Alternate Cal.com token endpoint (sandbox/self-hosted) | `https://app.cal.com/api/auth/oauth/token` |
 
-Optional variables only need to be set when you diverge from the default local flow.
+Set `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` as shown in `.env.example`.
 
 ### Cal.com OAuth Setup 🤝
 - Register a **Confidential OAuth App** inside the Cal.com developer portal.
 - Configure the redirect URI to `http://localhost:3000/api/cal/oauth/callback` (or your deployed domain).
 - Copy the client ID and secret into your `.env.local`.
-- During the auth redirect the callback verifies the `state` cookie and exchanges the code for access/refresh tokens at `CAL_OAUTH_TOKEN_ENDPOINT`. Tokens are returned to the caller and should be persisted securely (e.g., server-side store).
+- Better Auth handles state and stores tokens on the server. The callback forwards to `/api/auth/oauth2/callback/calcom`.
+- Follow [Cal.com’s legacy migration order](https://cal.com/docs/api-reference/v2/oauth). The authorization request includes `BOOKING_READ PROFILE_READ`. Verify the redirect, token grants, profile and bookings with a real account **before** the owner enables those scopes in client settings. Keep the legacy token and refresh endpoints together. The newer v2 refresh request uses a different body.
 
 #### Automatic Token Refresh 🔄
 Callytics automatically refreshes expired Cal.com access tokens:
-- When server actions request an access token, the system checks if it's expired or within 5 minutes of expiry
+- When server loaders request an access token, the system checks if it's expired or within 5 minutes of expiry
 - If expired, it automatically calls Cal.com's refresh token endpoint (`POST https://app.cal.com/api/auth/oauth/refreshToken`)
 - The database is updated with new tokens transparently
 - No manual intervention required - your API calls just work!
 
-The refresh logic is implemented in `lib/auth/refresh-token.ts` and integrated into server actions via `getValidAccessToken(userId)`.
+The refresh logic is implemented in `lib/auth/refresh-token.ts` and integrated into the dashboard loader via `getValidAccessToken(userId)`.
+
+### Weekly overview
+
+- Open `/dashboard` after sign-in. The profile sets the time zone, week start and clock. Invalid preferences fall back to UTC, Monday and 24-hour time. The calendar opens day navigation on phones. The week and day are independent URL parameters in YYYY-MM-DD format.
+- `/demo` uses a fixed example with the prior week selected. Meetings searches the selected week. Insights opens the previous analytics workspace, which still uses the legacy offset API and its own filters.
+- Overview requests [cursor pages](https://cal.com/docs/api-reference/v2/bookings/get-all-bookings) with version `2026-05-01`, 50 bookings at a time. An incomplete traversal or more than 100 pages per range fails the load. No cross-user caching or partial totals.
+- Meetings count by local start, including future accepted bookings. Self bookings and superseded records are excluded. Durations are scheduled minutes. An ended booking does not establish attendance.
+- The upstream query starts one second early and extends the end by two local calendar days because `beforeEnd` tests the end time. Very long bookings ending at or after this padded boundary may be missed. The loader applies exact half-open start boundaries locally.
+- Run `node --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts modules/landing/calendar.test.ts` for offline checks and `pnpm exec next build` for a build without migrations.
 
 ### Database & Prisma 🗄️
 - Prisma schema lives in `prisma/schema.prisma` and generates the client under `app/generated/prisma`.

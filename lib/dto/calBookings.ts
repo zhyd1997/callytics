@@ -94,8 +94,7 @@ const isCalBookingsApiResponse = (
     "status" in value &&
     "data" in value &&
     "pagination" in value &&
-    "error" in value &&
-    (value.status === "success" || value.status === "error") &&
+    value.status === "success" &&
     isBookingsArray(value.data) &&
     typeof value.pagination === "object" &&
     value.pagination !== null &&
@@ -106,7 +105,7 @@ const isCalBookingsApiResponse = (
 export const normalizeCalBookingsResponse = (
   payload: unknown,
 ): NormalizedCalBookingsResponse => {
-  // Check for new standard API response structure first
+  if (isRecord(payload) && payload.status === "error") throw new Error("Cal.com returned an error.");
   if (isCalBookingsApiResponse(payload)) {
     return {
       items: payload.data,
@@ -146,7 +145,6 @@ export const normalizeCalBookingsResponse = (
     };
   }
 
-  console.error("Unexpected Cal.com bookings payload received", payload);
   throw new Error("Unsupported Cal.com bookings response shape.");
 };
 
@@ -277,13 +275,8 @@ export const mapNormalizedCalBookingsToMeeting = (
 export const fetchNormalizedCalBookings = async (
   options: FetchCalBookingsOptions,
 ): Promise<NormalizedCalBookingsResponse> => {
-  try {
-    const payload = await fetchCalBookings(options);
-    return normalizeCalBookingsResponse(payload);
-  } catch (error) {
-    console.error("Failed to fetch normalized Cal.com bookings", error);
-    throw error;
-  }
+  const payload = await fetchCalBookings(options);
+  return normalizeCalBookingsResponse(payload);
 };
 
 export type FetchCalBookingSummaryByStatusOptions = Omit<
@@ -301,32 +294,27 @@ export type CalBookingStatusSummary = {
 export const fetchCalBookingSummaryByStatus = async (
   options: FetchCalBookingSummaryByStatusOptions,
 ): Promise<CalBookingStatusSummary> => {
-  try {
-    const { status, ...rest } = options;
-    if (!isValidCalBookingStatus(status)) {
-      throw new Error(`Unsupported Cal.com booking status: ${String(status)}`);
-    }
-    const validatedStatus = status;
-
-    const result = await fetchNormalizedCalBookings({
-      ...rest,
-      query: {
-        status: [validatedStatus],
-        take: BOOKING_SUMMARY_FETCH_LIMIT,
-      },
-    });
-
-    const totalItems =
-      typeof result.totalCount === "number" ? result.totalCount : result.items.length;
-
-    return {
-      status: validatedStatus,
-      totalItems,
-    };
-  } catch (error) {
-    console.error("Failed to summarize Cal.com bookings by status", error);
-    throw error;
+  const { status, ...rest } = options;
+  if (!isValidCalBookingStatus(status)) {
+    throw new Error(`Unsupported Cal.com booking status: ${String(status)}`);
   }
+  const validatedStatus = status;
+
+  const result = await fetchNormalizedCalBookings({
+    ...rest,
+    query: {
+      status: [validatedStatus],
+      take: BOOKING_SUMMARY_FETCH_LIMIT,
+    },
+  });
+
+  const totalItems =
+    typeof result.totalCount === "number" ? result.totalCount : result.items.length;
+
+  return {
+    status: validatedStatus,
+    totalItems,
+  };
 };
 
 export type FetchTopUpdatedBookingsOptions = Omit<
@@ -368,7 +356,6 @@ export const fetchTopUpdatedBookings = async (
       error: null,
     };
   } catch (error) {
-    console.error("Failed to fetch top updated bookings", error);
     return {
       data: null,
       totalItems: null,

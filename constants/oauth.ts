@@ -12,6 +12,7 @@ export const CAL_API_BASE_URL = "https://api.cal.com/v2"
 export const CAL_APP_BASE_URL = "https://app.cal.com"
 
 // API versioning
+export const OVERVIEW_BOOKINGS_VERSION = "2026-05-01"
 export const CAL_API_VERSION = "2024-08-13"
 
 // OAuth endpoints
@@ -25,4 +26,4 @@ export const CAL_BOOKINGS_ENDPOINT = "/bookings"
 
 // OAuth configuration
 export const OAUTH_CALLBACK_PATH = "/api/cal/oauth/callback"
-export const DEFAULT_OAUTH_SCOPES = ["READ_BOOKING"]
+export const DEFAULT_OAUTH_SCOPES = ["BOOKING_READ", "PROFILE_READ"]

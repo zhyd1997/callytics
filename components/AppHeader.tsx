@@ -18,7 +18,7 @@ const MARKETING_LINKS = [{ href: "/", label: "Overview" }] as const
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
-  if (pathname === "/") return children
+  if (pathname === "/" || pathname === "/dashboard" || pathname === "/demo") return children
 
   return (
     <div className="min-h-screen bg-background text-foreground">
