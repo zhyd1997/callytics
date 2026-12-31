@@ -52,7 +52,7 @@ export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: 
   return (
     <div className={s.page} data-overview="">
       <DashboardHeader data={data} demo={demo} name={data.name} avatar={data.avatar} />
-      <main className={s.layout} aria-busy={pending}>
+      <main id="content" className={s.layout} aria-busy={pending}>
         <Week
           demo={demo}
           key={"week-" + data.week}

@@ -80,7 +80,7 @@ export function TimeZonesTab({
         </div>
         <div className={s.legend}>
           <span>
-            <i className={s.swatch} />
+            <i className={`${s.swatch} ${s.legendHours}`} />
             {pad(data.hoursFrom)}–{pad(data.hoursTo)}
           </span>
           <span>

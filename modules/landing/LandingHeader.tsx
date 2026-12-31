@@ -1,7 +1,7 @@
 import { ArrowUpRight, Moon, Sun } from "lucide-react"
-import Image from "next/image"
 import Link from "next/link"
 
+import { BrandMark } from "@/components/BrandMark"
 import { ModeToggle } from "@/components/mode-toggle"
 import {
   DropdownMenu,
@@ -53,22 +53,7 @@ export function LandingHeader({ access }: { access: Access }) {
   return (
     <header className={styles.header}>
       <Link href="/" className={styles.brand}>
-        <span className={styles.logo}>
-          <Image
-            src="/logo/callytics-logo-light.png"
-            width={80}
-            height={80}
-            alt=""
-            className={styles.moon}
-          />
-          <Image
-            src="/logo/callytics-logo-dark.png"
-            width={80}
-            height={80}
-            alt=""
-            className={styles.sun}
-          />
-        </span>
+        <BrandMark fade className={styles.logo} />
         {name}
       </Link>
       <nav aria-label="Main">

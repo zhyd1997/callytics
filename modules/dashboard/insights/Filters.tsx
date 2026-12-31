@@ -76,14 +76,26 @@ export function InsightsFilters({
           {label}
         </Choice>
       ))}
-      <div className="grid gap-2 px-2 py-3">
+      <div className={s.customRange}>
         <label>
           From
-          <input type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} />
+          <input
+            type="date"
+            name="from"
+            autoComplete="off"
+            value={customFrom}
+            onChange={(event) => setCustomFrom(event.target.value)}
+          />
         </label>
         <label>
           To
-          <input type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} />
+          <input
+            type="date"
+            name="to"
+            autoComplete="off"
+            value={customTo}
+            onChange={(event) => setCustomTo(event.target.value)}
+          />
         </label>
         <button
           className={s.reset}

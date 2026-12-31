@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useState } from "react";
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { BrandMark } from "@/components/BrandMark";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -161,20 +161,7 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
     <header className={s.header}>
       <div className={s.headerInner}>
         <Link href="/" className={s.brand}>
-          <Image
-            className={s.lightLogo}
-            src="/logo/callytics-logo-light.png"
-            alt=""
-            width={28}
-            height={28}
-          />
-          <Image
-            className={s.darkLogo}
-            src="/logo/callytics-logo-dark.png"
-            alt=""
-            width={28}
-            height={28}
-          />
+          <BrandMark />
           {SITE_CONFIG.name}
         </Link>
         <nav aria-label="Dashboard" className={s.nav}>

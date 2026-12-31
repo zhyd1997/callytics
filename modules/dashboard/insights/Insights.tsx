@@ -43,7 +43,7 @@ export function InsightsScreen({ data, demo = false }: { data: InsightsView; dem
   return (
     <div className={`${overview.page} ${s.page}`} data-overview="">
       <DashboardHeader insights demo={demo} name={data.name} avatar={data.avatar} />
-      <main className={s.main} aria-busy={pending}>
+      <main id="content" className={s.main} aria-busy={pending}>
         <div className={s.titleRow}>
           <h1>Insights</h1>
           <InsightsFilters key={`${data.range.from}-${data.range.to}`} data={data} update={update} />

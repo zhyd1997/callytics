@@ -9,6 +9,7 @@
 
 ## Code Map
 - `app/layout.tsx`: root layout, font loading, metadata, and analytics wiring
+- `components/BrandMark.tsx`: cropped Callytics mark shared by landing, dashboard, and legal pages
 - `.agent/cal-com-openapi-spec.yaml`: Cal.com API v2 OpenAPI excerpt kept in sync with the official docs
 - `.agent/coding-style.md`: shared coding conventions for components, styling, async flows, and quality gates
 - `.agent/react-component-template.md`: starter client component snippet for quick copy/paste usage
@@ -31,7 +32,7 @@
 - `app/dashboard/loading.tsx`: route-level loading fallback for the dashboard
 - `app/dashboard/error.tsx`: client-side error boundary for the dashboard route
 - `app/api/cal/bookings/route.ts`: proxy to Cal.com bookings endpoint enforcing DTO validation and auth pre-checks
-- `app/globals.css`: global styles, Tailwind resets, and custom tokens
+- `app/globals.css`: warm paper and charcoal tokens shared by legal pages, overlays, and leftover surfaces
 - `public/`: static assets (favicon, etc.) served as-is by Next.js
 - `eslint.config.mjs`: workspace lint rules; lint runs with `pnpm lint`
 - `app/api/cal/oauth/callback/route.ts`: forwards the Cal.com OAuth callback to Better Auth ([docs](https://cal.com/docs/api-reference/v2/oauth))

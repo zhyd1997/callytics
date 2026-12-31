@@ -3,113 +3,98 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ─── Xihu Lake · Longjing Tea ─────────────────────────────────────
-   Palette drawn from the mist over West Lake, the pale jade of fresh
-   Longjing leaves, warm parchment, and ink-washed stone.
-   ─────────────────────────────────────────────────────────────────── */
+/* Warm paper and charcoal, shared with the landing page and dashboard. */
 
 :root {
-  /* Warm parchment / rice-paper background */
-  --background: oklch(0.975 0.008 95);
-  --foreground: oklch(0.22 0.02 155);
+  --background: #fbfaf7;
+  --foreground: #121211;
 
-  /* Card: slightly warmer cream */
-  --card: oklch(0.985 0.008 90);
+  --card: #fbfaf7;
   --card-foreground: var(--foreground);
 
-  --popover: oklch(0.99 0.006 90);
+  --popover: #fbfaf7;
   --popover-foreground: var(--foreground);
 
-  /* Primary: deep tea-green (Dragon Well steep) */
-  --primary: oklch(0.38 0.08 155);
-  --primary-foreground: oklch(0.98 0.006 95);
+  --primary: #1b5341;
+  --primary-foreground: #ffffff;
 
-  /* Secondary: warm stone */
-  --secondary: oklch(0.93 0.012 85);
+  --secondary: #f3f0ea;
   --secondary-foreground: var(--foreground);
 
-  /* Muted: misty grey-green */
-  --muted: oklch(0.93 0.01 140);
-  --muted-foreground: oklch(0.48 0.03 155);
+  --muted: #f3f0ea;
+  --muted-foreground: #676562;
 
-  /* Accent: fresh Longjing leaf jade */
-  --accent: oklch(0.72 0.12 148);
-  --accent-foreground: oklch(0.18 0.03 155);
+  --accent: #efeae3;
+  --accent-foreground: var(--foreground);
 
-  /* Destructive: faded cinnabar (朱砂) */
-  --destructive: oklch(0.56 0.14 25);
-  --destructive-foreground: oklch(0.99 0.002 85);
+  --destructive: #b45a45;
+  --destructive-foreground: #ffffff;
 
-  /* Border: misty bamboo */
-  --border: oklch(0.88 0.012 100);
-  --input: oklch(0.92 0.01 100);
-  --ring: var(--accent);
+  --border: #d3d0ca;
+  --input: #bcbab5;
+  --ring: #12513c;
 
-  /* Chart palette – tea ceremony tones */
-  --chart-1: oklch(0.55 0.10 155);  /* deep tea green */
-  --chart-2: oklch(0.72 0.10 148);  /* jade */
-  --chart-3: oklch(0.62 0.08 85);   /* warm bamboo */
-  --chart-4: oklch(0.50 0.10 25);   /* cinnabar */
-  --chart-5: oklch(0.65 0.06 200);  /* lake mist blue */
+  --chart-1: #1b5341;
+  --chart-2: #7ea08d;
+  --chart-3: #b0893e;
+  --chart-4: #b45a45;
+  --chart-5: #676562;
 
-  --radius: 1rem;
+  --radius: 0.5rem;
 
-  --sidebar: oklch(0.965 0.01 95);
+  --sidebar: #fbfaf7;
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.94 0.012 140);
+  --sidebar-accent: #f3f0ea;
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
 }
 
 .dark {
-  /* Ink-washed night sky */
-  --background: oklch(0.17 0.015 155);
-  --foreground: oklch(0.92 0.01 95);
+  --background: #191817;
+  --foreground: #f3eee5;
 
-  --card: oklch(0.21 0.014 155);
-  --card-foreground: oklch(0.94 0.008 95);
+  --card: #21201e;
+  --card-foreground: #f3eee5;
 
-  --popover: oklch(0.20 0.014 155);
-  --popover-foreground: oklch(0.94 0.008 95);
+  --popover: #292724;
+  --popover-foreground: #f3eee5;
 
-  /* Primary: luminous jade in moonlight */
-  --primary: oklch(0.76 0.10 148);
-  --primary-foreground: oklch(0.18 0.03 155);
+  --primary: #f47f6b;
+  --primary-foreground: #231410;
 
-  --secondary: oklch(0.26 0.012 155);
-  --secondary-foreground: oklch(0.92 0.008 95);
+  --secondary: #21201e;
+  --secondary-foreground: #f3eee5;
 
-  --muted: oklch(0.23 0.01 155);
-  --muted-foreground: oklch(0.70 0.02 148);
+  --muted: #21201e;
+  --muted-foreground: #a39c93;
 
-  /* Accent: glowing tea-green */
-  --accent: oklch(0.70 0.11 148);
-  --accent-foreground: oklch(0.14 0.02 155);
+  --accent: #292724;
+  --accent-foreground: #f3eee5;
 
-  --destructive: oklch(0.52 0.14 25);
-  --destructive-foreground: oklch(0.96 0.008 85);
+  --destructive: #e07a6c;
+  --destructive-foreground: #231410;
 
-  --border: oklch(0.32 0.012 155);
-  --input: oklch(0.28 0.012 155);
-  --ring: var(--accent);
+  --border: #48443f;
+  --input: #736c64;
+  --ring: #f47f6b;
 
-  --chart-1: oklch(0.70 0.10 155);
-  --chart-2: oklch(0.72 0.11 148);
-  --chart-3: oklch(0.68 0.08 85);
-  --chart-4: oklch(0.62 0.10 25);
-  --chart-5: oklch(0.68 0.06 200);
+  --chart-1: #f47f6b;
+  --chart-2: #8fb39a;
+  --chart-3: #d4b06a;
+  --chart-4: #d98978;
+  --chart-5: #c5bdb2;
 
-  --sidebar: oklch(0.18 0.012 155);
-  --sidebar-foreground: oklch(0.92 0.008 95);
-  --sidebar-primary: oklch(0.76 0.10 148);
-  --sidebar-primary-foreground: oklch(0.18 0.03 155);
-  --sidebar-accent: oklch(0.24 0.012 155);
-  --sidebar-accent-foreground: oklch(0.90 0.008 95);
-  --sidebar-border: oklch(0.32 0.012 155);
-  --sidebar-ring: var(--ring);
+  --sidebar: #191817;
+  --sidebar-foreground: #f3eee5;
+  --sidebar-primary: #f47f6b;
+  --sidebar-primary-foreground: #231410;
+  --sidebar-accent: #292724;
+  --sidebar-accent-foreground: #f3eee5;
+  --sidebar-border: #48443f;
+  --sidebar-ring: #f47f6b;
 }
 
 @theme inline {
@@ -160,29 +145,46 @@
   }
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
   }
   body {
-    @apply bg-background text-foreground transition-colors duration-300;
-    /* Misty lake gradient – soft warm fog rising from water */
-    background-image:
-      radial-gradient(ellipse at 20% 0%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 50%),
-      radial-gradient(ellipse at 80% 5%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 45%),
-      linear-gradient(175deg, color-mix(in oklab, var(--background) 97%, white 3%), var(--background));
+    @apply bg-background text-foreground;
+    font-family: var(--font-manrope), sans-serif;
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--accent) 35%, transparent);
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
     color: var(--foreground);
   }
 }
 
 @layer utilities {
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: 0.75rem;
+    z-index: 80;
+    transform: translateY(-160%);
+    border-radius: 0.5rem;
+    background: var(--foreground);
+    color: var(--background);
+    padding: 0.6rem 0.9rem;
+    font-weight: 650;
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+
   .shell-container {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
 
   .section-kicker {
-    @apply inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-3 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground backdrop-blur-sm;
+    @apply inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-3 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground;
   }
 
   .display-title {
@@ -198,7 +200,6 @@
     position: relative;
   }
 
-  /* Subtle rice-paper texture */
   .texture-grain::before,
   .panel::before,
   .panel-muted::before,
@@ -216,82 +217,55 @@
   }
 
   .panel {
-    @apply border border-border/60 bg-card/75 backdrop-blur-xl;
-
+    @apply border border-border/60 bg-card/75;
     box-shadow:
-      0 1px 2px rgba(30, 60, 40, 0.04),
-      0 16px 60px rgba(30, 60, 40, 0.05);
+      0 1px 2px rgb(18 18 17 / 0.04),
+      0 16px 60px rgb(18 18 17 / 0.05);
   }
 
   .panel-muted {
-    @apply border border-border/45 bg-card/50 backdrop-blur-lg;
-
-    box-shadow: 0 10px 40px rgba(30, 60, 40, 0.03);
+    @apply border border-border/45 bg-card/50;
+    box-shadow: 0 10px 40px rgb(18 18 17 / 0.03);
   }
 
   .grid-fade {
     background-image:
-      linear-gradient(to right, color-mix(in oklab, var(--border) 24%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in oklab, var(--border) 24%, transparent) 1px, transparent 1px);
+      linear-gradient(to right, color-mix(in srgb, var(--border) 24%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--border) 24%, transparent) 1px, transparent 1px);
     background-size: 72px 72px;
-    mask-image: radial-gradient(ellipse at 30% 0%, rgba(0, 0, 0, 0.8) 0%, transparent 70%);
+    mask-image: radial-gradient(ellipse at 30% 0%, rgb(0 0 0 / 0.8) 0%, transparent 70%);
   }
 
   .noise-overlay {
     background-image:
-      radial-gradient(ellipse at 15% 10%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 35%),
-      radial-gradient(ellipse at 85% 5%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 30%),
-      linear-gradient(to bottom right, color-mix(in oklab, var(--card) 92%, transparent), color-mix(in oklab, var(--background) 90%, transparent));
+      radial-gradient(ellipse at 15% 10%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 35%),
+      linear-gradient(to bottom right, color-mix(in srgb, var(--card) 92%, transparent), color-mix(in srgb, var(--background) 90%, transparent));
   }
 
-  /* Deep tea surface – steeped Longjing in a dark vessel */
   .surface-primary {
-    @apply border text-white backdrop-blur-2xl;
-
+    @apply border text-white;
     background:
-      radial-gradient(ellipse at 0% 0%, rgba(120, 180, 130, 0.18), transparent 50%),
-      radial-gradient(ellipse at 100% 100%, rgba(80, 140, 110, 0.12), transparent 55%),
-      linear-gradient(165deg, #1a2a20 0%, #0d1a14 100%);
-    border-color: rgba(140, 200, 150, 0.10);
-
+      radial-gradient(ellipse at 0% 0%, rgb(244 127 107 / 0.16), transparent 50%),
+      linear-gradient(165deg, #292724 0%, #191817 100%);
+    border-color: rgb(243 238 229 / 0.1);
     box-shadow:
-      0 1px 2px rgba(10, 30, 20, 0.2),
-      0 32px 80px rgba(10, 30, 20, 0.35);
+      0 1px 2px rgb(18 18 17 / 0.2),
+      0 32px 80px rgb(18 18 17 / 0.28);
   }
 
   .surface-secondary {
-    @apply border border-border/55 bg-card/80 backdrop-blur-xl;
-
-    box-shadow: 0 18px 70px rgba(30, 60, 40, 0.05);
+    @apply border border-border/55 bg-card/80;
+    box-shadow: 0 18px 70px rgb(18 18 17 / 0.05);
   }
 
   .surface-tertiary {
-    @apply border border-border/45 bg-card/60 backdrop-blur-lg;
-
-    box-shadow: 0 12px 44px rgba(30, 60, 40, 0.04);
+    @apply border border-border/45 bg-card/60;
+    box-shadow: 0 12px 44px rgb(18 18 17 / 0.04);
   }
 }
 
-/* Gentle mist-drift animation – like fog over the lake */
-@keyframes gradient-flow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-@keyframes mist-drift {
-  0%, 100% {
-    opacity: 0.4;
-    transform: translateX(0) translateY(0);
-  }
-  50% {
-    opacity: 0.6;
-    transform: translateX(8px) translateY(-4px);
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }

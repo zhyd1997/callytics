@@ -1,10 +1,7 @@
 .page, .headerScope {
-  --paper: #fbfaf7;
-  --ink: #121211;
-  --muted: #65645f;
-  --rule: #d8d4cc;
-  --green: #1d5140;
+  --muted: var(--muted-ink, #676562);
   --green-soft: #d7e4dc;
+  --positive: #1b5341;
   --sage: #7ea08d;
   --terracotta: #b45a45;
   --amber: #b0893e;
@@ -15,12 +12,9 @@
   letter-spacing: -0.018em;
 }
 :global(.dark) .page {
-  --paper: #191817;
-  --ink: #f3eee5;
-  --muted: #a39c93;
-  --rule: #5a544d;
-  --green: #8fb39a;
-  --green-soft: #2a332e;
+  --muted: var(--muted-ink, #a39c93);
+  --green-soft: #3a2a26;
+  --positive: #8fb39a;
   --sage: #8fb39a;
   --terracotta: #d98978;
   --amber: #d4b06a;
@@ -45,6 +39,24 @@
 .titleRow h1 { font-size: clamp(40px, 5vw, 64px); line-height: 0.95; }
 .filters { gap: 10px; flex-wrap: wrap; }
 .meetingSelect { max-width: min(100%, 280px); }
+.customRange {
+  display: grid;
+  gap: 12px;
+  padding: 12px 8px;
+}
+.customRange label {
+  display: grid;
+  gap: 6px;
+}
+.customRange input[type="date"] {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper, var(--background));
+  color: var(--ink, var(--foreground));
+  padding: 0 10px;
+}
 .select, .tab, .grain button, .kpi, .reset, .hoursControl select, .meetingSelect {
   min-height: 44px;
   max-width: 100%;
@@ -87,7 +99,7 @@
 .kpi[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--green); }
 .kpiLabel { color: var(--muted); }
 .kpiValue { font-size: clamp(36px, 4.4vw, 56px); line-height: 0.95; }
-.deltaPositive { color: var(--green); }
+.deltaPositive { color: var(--positive); }
 .deltaNegative { color: var(--terracotta); }
 .deltaNeutral { color: var(--muted); }
 .section { margin-top: 28px; }
@@ -96,14 +108,14 @@
 .section h2 { font-size: clamp(26px, 2.6vw, 34px); }
 .grain { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
 .grain button { border: 0; border-radius: 0; min-width: 76px; }
-.grain button[aria-pressed="true"] { background: var(--green); color: #fff; }
-:global(.dark) .grain button[aria-pressed="true"] { color: #191817; }
+.grain button[aria-pressed="true"] { background: var(--green); color: var(--fill-fg, #fff); }
 .chart {
   height: clamp(220px, 32vh, 320px);
   min-height: 220px;
 }
 .legend { gap: 16px; color: var(--muted); font-size: 14px; }
 .swatch { width: 18px; height: 2px; background: var(--green); display: inline-block; margin-right: 6px; }
+:global(.dark) .legendHours { background: var(--sage); }
 .swatchDash { background: repeating-linear-gradient(90deg, var(--muted) 0 6px, transparent 6px 10px); }
 .split {
   display: grid;
@@ -144,6 +156,7 @@
 .zoneTable th, .zoneTable td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
 .hist { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; align-items: end; height: 36px; position: relative; }
 .hist span { display: block; background: var(--green); min-height: 2px; width: 100%; }
+:global(.dark) .hist span { background: var(--sage); }
 .hist span[data-outside="true"] { background: var(--terracotta); }
 .hist span[data-empty="true"] { background: color-mix(in srgb, var(--rule) 70%, transparent); }
 .clocks { gap: 28px; flex-wrap: wrap; margin-top: 12px; }
@@ -168,7 +181,8 @@
 .minuteHand { height: 26px; }
 .clockTime { font-size: 28px; }
 .zoneList { display: none; }
-.hoursControl { gap: 8px; color: var(--muted); }
+.hoursControl { gap: 12px; color: var(--muted); }
+.hoursControl label { display: inline-flex; align-items: center; gap: 8px; }
 .srOnly {
   position: absolute;
   width: 1px;
