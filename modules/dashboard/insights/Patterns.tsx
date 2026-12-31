@@ -9,6 +9,7 @@ import {
   type HeatCell,
 } from "@/lib/insights/aggregate";
 import type { InsightsView } from "@/lib/dto/insights";
+import { duration } from "@/modules/dashboard/overview/model";
 import { DurationChart, Ranking } from "./Charts";
 import s from "./insights.module.css";
 
@@ -24,6 +25,7 @@ export function PatternsTab({ data }: { data: InsightsView }) {
   }, [patterns]);
 
   if (!patterns) return null;
+  const hours = patterns.schedule;
   const active = activeKey ? (lookup.get(activeKey) ?? null) : null;
   const setActive = (cell: HeatCell | null) => setActiveKey(cell ? `${cell.weekday}-${cell.hour}` : null);
 
@@ -53,11 +55,26 @@ export function PatternsTab({ data }: { data: InsightsView }) {
         </div>
         <div className={s.kpi}>
           <span className={s.kpiLabel}>Time zone</span>
-          <span className={s.kpiValue} style={{ fontSize: "1.4rem" }}>
+          <span className={s.zoneValue}>
             {data.fallback ? "UTC (fallback)" : data.zone}
           </span>
         </div>
       </div>
+
+      <section className={s.schedule} aria-label="Default schedule utilization">
+        <div>
+          <strong>Schedule utilization</strong>
+          <p>{hours ? `${hours.name} · ${hours.zone}` : "Default schedule unavailable"}</p>
+        </div>
+        {hours && hours.percent !== null ? (
+          <>
+            <progress aria-label="Booked share of scheduled hours" max={100} value={hours.percent} />
+            <span><strong>{hours.percent}%</strong> · {duration(hours.used)} of {duration(hours.minutes)} booked</span>
+          </>
+        ) : (
+          <span>{hours ? "No working hours in this range." : "Check your default schedule and Cal.com permissions."}</span>
+        )}
+      </section>
 
       <section className={s.section}>
         <div className={s.sectionHead}>
@@ -160,6 +177,8 @@ export function PatternsTab({ data }: { data: InsightsView }) {
         </section>
         <section>
           <h2>Average duration</h2>
+          <p className={s.note}>{patterns.durationSource === "insights-api"
+            ? "Daily averages from Cal.com Insights" : "Calculated from scheduled meetings"}</p>
           <DurationChart data={patterns.durationSeries} />
         </section>
       </div>

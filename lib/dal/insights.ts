@@ -1,12 +1,11 @@
+import type { z } from "zod";
+import { fetchBookingPages } from "./bookingPages";
 import {
-  CAL_API_BASE_URL,
-  CAL_BOOKINGS_ENDPOINT,
   CAL_EVENT_TYPES_ENDPOINT,
   CAL_INSIGHTS_DURATION_ENDPOINT,
   CAL_INSIGHTS_KPI_ENDPOINT,
   CAL_INSIGHTS_TRENDS_ENDPOINT,
   EVENT_TYPES_VERSION,
-  OVERVIEW_BOOKINGS_VERSION,
 } from "@/constants/oauth";
 import { CalRequestError, getCalJson } from "@/lib/dal/calProfile";
 import { classifyBodyFailure, classifyFetchFailure, ErrorCode } from "@/lib/errors";
@@ -15,8 +14,7 @@ import {
   averageDurationPayload,
   eventTrendsPayload,
   eventTypesPayload,
-  insightsPage,
-  insightsQuery,
+  insightsRequestBody,
   kpiStatsPayload,
   type AverageDurationPoint,
   type EventTrendPoint,
@@ -27,86 +25,9 @@ import {
 } from "@/lib/schemas/insights";
 
 const calLogger = createLogger({ module: "calcom", provider: "calcom" });
-const PAGE_LIMIT = 100;
 
-export async function fetchInsightsBookings(
-  token: string,
-  query: InsightsQuery,
-  fetchImpl = fetch,
-) {
-  const params = new URLSearchParams({ limit: "50" });
-  for (const [key, value] of Object.entries(insightsQuery.parse(query))) {
-    if (value !== undefined) params.set(key, value);
-  }
-
-  const seen = new Set<string>();
-  const bookings = new Map<string, InsightsBooking>();
-  const started = Date.now();
-
-  for (let page = 0; page < PAGE_LIMIT; page++) {
-    const url = `${CAL_API_BASE_URL}${CAL_BOOKINGS_ENDPOINT}?${params}`;
-    const result = insightsPage.safeParse(
-      await getCalJson(url, token, fetchImpl, OVERVIEW_BOOKINGS_VERSION, {
-        operation: "bookings.insights",
-        endpoint: "bookings",
-      }),
-    );
-    if (!result.success) {
-      throw new CalRequestError(502, ErrorCode.CAL_API_INVALID_RESPONSE, {
-        operation: "bookings.insights",
-        method: "GET",
-        endpoint: "bookings",
-        apiVersion: OVERVIEW_BOOKINGS_VERSION,
-        durationMs: Date.now() - started,
-        pageCount: page + 1,
-      });
-    }
-    for (const entry of result.data.data) bookings.set(entry.uid, entry);
-    const { hasMore, nextCursor } = result.data.pagination;
-    if (!hasMore) {
-      calLogger.debug({
-        event: "cal.api.pagination.completed",
-        operation: "bookings.insights",
-        method: "GET",
-        endpoint: "bookings",
-        apiVersion: OVERVIEW_BOOKINGS_VERSION,
-        pageCount: page + 1,
-        durationMs: Date.now() - started,
-      });
-      return [...bookings.values()];
-    }
-    if (!nextCursor?.trim()) {
-      throw new CalRequestError(502, ErrorCode.CAL_PAGINATION_CURSOR_MISSING, {
-        operation: "bookings.insights",
-        method: "GET",
-        endpoint: "bookings",
-        apiVersion: OVERVIEW_BOOKINGS_VERSION,
-        durationMs: Date.now() - started,
-        pageCount: page + 1,
-      });
-    }
-    if (seen.has(nextCursor)) {
-      throw new CalRequestError(502, ErrorCode.CAL_PAGINATION_CURSOR_REPEATED, {
-        operation: "bookings.insights",
-        method: "GET",
-        endpoint: "bookings",
-        apiVersion: OVERVIEW_BOOKINGS_VERSION,
-        durationMs: Date.now() - started,
-        pageCount: page + 1,
-      });
-    }
-    seen.add(nextCursor);
-    params.set("cursor", nextCursor);
-  }
-
-  throw new CalRequestError(502, ErrorCode.CAL_PAGINATION_LIMIT_EXCEEDED, {
-    operation: "bookings.insights",
-    method: "GET",
-    endpoint: "bookings",
-    apiVersion: OVERVIEW_BOOKINGS_VERSION,
-    durationMs: Date.now() - started,
-    pageCount: PAGE_LIMIT,
-  });
+export function fetchInsightsBookings(token: string, query: InsightsQuery, fetchImpl = fetch) {
+  return fetchBookingPages(token, query, "bookings.insights", fetchImpl);
 }
 
 export async function fetchEventTypes(token: string, fetchImpl = fetch) {
@@ -130,10 +51,18 @@ export async function fetchEventTypes(token: string, fetchImpl = fetch) {
 async function postCalJson(
   url: string,
   token: string,
-  body: unknown,
+  body: InsightsFilterBody,
   fetchImpl: typeof fetch,
   meta: { operation: string; endpoint: string },
 ) {
+  const parsedBody = insightsRequestBody.safeParse(body);
+  if (!parsedBody.success) {
+    throw new CalRequestError(502, ErrorCode.CAL_API_INVALID_RESPONSE, {
+      ...meta,
+      method: "POST",
+    });
+  }
+  const payloadBody = parsedBody.data;
   const started = Date.now();
   let response: Response;
   try {
@@ -144,7 +73,7 @@ async function postCalJson(
         Accept: "application/json",
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(payloadBody),
       signal: AbortSignal.timeout(15000),
       cache: "no-store",
       redirect: "error",
@@ -187,17 +116,7 @@ async function postCalJson(
   }
 }
 
-export type InsightsFilterBody = {
-  scope: "user";
-  timeZone: string;
-  columnFilters: Array<{
-    id: "createdAt" | "startTime";
-    value: {
-      type: "dr";
-      data: { startDate: string; endDate: string; preset: "custom" };
-    };
-  }>;
-};
+export type InsightsFilterBody = z.infer<typeof insightsRequestBody>;
 
 export async function fetchKpiStats(token: string, body: InsightsFilterBody, fetchImpl = fetch) {
   const result = kpiStatsPayload.safeParse(

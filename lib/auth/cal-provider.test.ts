@@ -53,7 +53,7 @@ test("legacy Cal.com authorization, callback forwarding, account mapping and sig
   const start = await post("sign-in/oauth2", { providerId: "calcom", callbackURL: "/dashboard" });
   const authorize = new URL((await start.json()).url);
   assert.equal(authorize.origin + authorize.pathname, "https://app.cal.com/auth/oauth2/authorize");
-  assert.equal(authorize.searchParams.get("scope"), "BOOKING_READ PROFILE_READ");
+  assert.equal(authorize.searchParams.get("scope"), "BOOKING_READ PROFILE_READ EVENT_TYPE_READ INSIGHTS_READ SCHEDULE_READ");
   assert.equal(authorize.searchParams.get("redirect_uri"), redirectURI);
   const state = authorize.searchParams.get("state");
   assert.ok(state);

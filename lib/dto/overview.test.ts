@@ -53,7 +53,7 @@ function mock(pages: unknown[], me: unknown = profile) {
 }
 
 test("profile mapping keeps account IDs stable and falls back for missing preferences", async () => {
-  assert.deepEqual(DEFAULT_OAUTH_SCOPES, ["BOOKING_READ", "PROFILE_READ"]);
+  assert.deepEqual(DEFAULT_OAUTH_SCOPES, ["BOOKING_READ", "PROFILE_READ", "EVENT_TYPE_READ", "INSIGHTS_READ", "SCHEDULE_READ"]);
   const { fetchImpl } = mock([page([])], { id: 42, timeZone: "invalid", username: "ada" });
   const profile = await fetchCalProfile("test", fetchImpl);
   assert.equal(accountInfo(profile).id, "42");

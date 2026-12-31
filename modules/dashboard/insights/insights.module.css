@@ -228,3 +228,39 @@
 @media (prefers-reduced-motion: reduce) {
   .page * { animation: none; transition: none; }
 }
+
+.zoneValue { font: 500 1.35rem/1.2 var(--font-fraunces), Georgia, serif; overflow-wrap: anywhere; }
+.schedule {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding-block: 16px;
+  border-block: 1px solid var(--rule);
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.schedule strong { color: var(--ink); }
+.schedule progress {
+  appearance: none;
+  flex: 1 1 10rem;
+  height: 7px;
+  border: none;
+  background: var(--green-soft);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.schedule progress::-webkit-progress-bar { background: var(--green-soft); }
+.schedule progress::-webkit-progress-value { background: var(--green); }
+.schedule progress::-moz-progress-bar { background: var(--green); }
+@media (max-width: 640px) {
+  .schedule { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .schedule progress { width: 100%; }
+}
+@media (max-width: 359px) {
+  .heatMeta { font-size: 12px; }
+  .tabs { gap: 12px; }
+  .tab { font-size: 13px; }
+  .zoneValue { font-size: 1rem; }
+}

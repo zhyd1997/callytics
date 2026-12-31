@@ -1,3 +1,4 @@
+import { MeetingDialog } from "./MeetingDialog";
 import { useState, useSyncExternalStore } from "react";
 import {
   ArrowUpRight,
@@ -151,7 +152,7 @@ function Activity({ days }: Pick<ReturnType<typeof weeklyStats>, "days">) {
   );
 }
 
-function Recent({ history }: { history: Meeting[] }) {
+function Recent({ history, data, demo }: { history: Meeting[]; data: Overview; demo: boolean }) {
   const [all, setAll] = useState(false);
   return (
     <section className={s.recent}>
@@ -187,7 +188,7 @@ function Recent({ history }: { history: Meeting[] }) {
                 <td>
                   <div>
                     <Calendar />
-                    <strong title={item.title}>{item.title}</strong>
+                    <MeetingDialog item={item} data={data} demo={demo} />
                   </div>
                 </td>
                 <td>{dateLabel(item.date, "MMM D")}</td>
@@ -202,7 +203,7 @@ function Recent({ history }: { history: Meeting[] }) {
   );
 }
 
-export function Week({ data, select }: { data: Overview; select: (date?: string) => void }) {
+export function Week({ data, select, demo }: { data: Overview; demo: boolean; select: (date?: string) => void }) {
   const [filter, setFilter] = useState<number | null>(null);
   const types = new Map<number, string>();
   for (const item of data.meetings) if (item.typeId !== null) types.set(item.typeId, item.typeName);
@@ -253,7 +254,7 @@ export function Week({ data, select }: { data: Overview; select: (date?: string)
         </div>
       </dl>
       <Activity days={days} />
-      <Recent key={active ?? "all"} history={history} />
+      <Recent key={active ?? "all"} history={history} data={data} demo={demo} />
       <p className={s.note}>Times reflect scheduled duration, including upcoming confirmed meetings.</p>
     </section>
   );

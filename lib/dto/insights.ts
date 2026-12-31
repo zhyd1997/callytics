@@ -1,6 +1,12 @@
 import { fetchCalProfile } from "@/lib/dal/calProfile";
 import { CalRequestError } from "@/lib/dal/calProfile";
-import { fetchEventTypes, fetchInsightsBookings } from "@/lib/dal/insights";
+import {
+  fetchEventTypes, fetchInsightsBookings, fetchKpiStats, fetchEventTrends, fetchAverageDuration,
+  type InsightsFilterBody, type KpiStats, type EventTrendPoint, type AverageDurationPoint,
+} from "@/lib/dal/insights";
+import { fetchDefaultSchedule, type Schedule } from "@/lib/dal/schedules";
+import { utilization } from "@/lib/insights/utilization";
+import { insightsBody, officialCreated, officialDuration } from "@/lib/insights/official";
 import {
   averageDurationSeries,
   buildSeries,
@@ -56,10 +62,11 @@ export type TrendsView = {
   ranking: RankedItem[];
   rankingLabel: string;
   createdAtAvailable: boolean;
-  source: "insights-api" | "bookings";
+  source: "bookings" | "mixed";
 };
 
 export type PatternsView = {
+  schedule: ReturnType<typeof utilization>;
   scheduledMinutes: number;
   meetings: number;
   averageMinutes: number | null;
@@ -171,7 +178,7 @@ async function optional<T>(label: string, load: () => Promise<T>): Promise<T | n
       insightsLogger.warn({
         event: "insights.endpoint.unavailable",
         operation: label,
-        endpoint: label.startsWith("event") ? "event-types" : "insights",
+        endpoint: label.split(".")[0],
         status,
         reason: "permission-or-missing",
       });
@@ -180,23 +187,12 @@ async function optional<T>(label: string, load: () => Promise<T>): Promise<T | n
     insightsLogger.warn({
       event: "insights.endpoint.failed",
       operation: label,
-      endpoint: label.startsWith("event") ? "event-types" : "insights",
+      endpoint: label.split(".")[0],
       ...(typeof status === "number" && { status }),
       reason: "fallback",
     });
     return null;
   }
-}
-
-async function loadMergedBookings(
-  token: string,
-  queries: Array<Parameters<typeof fetchInsightsBookings>[1]>,
-  fetchImpl: typeof fetch,
-) {
-  const pages = await Promise.all(queries.map((query) => fetchInsightsBookings(token, query, fetchImpl)));
-  const merged = new Map<string, InsightsBooking>();
-  for (const booking of pages.flat()) merged.set(booking.uid, booking);
-  return [...merged.values()];
 }
 
 function createdSeries(
@@ -250,6 +246,10 @@ export async function buildInsights(
   now: number,
   load: {
     bookings: (query: Parameters<typeof fetchInsightsBookings>[1]) => Promise<InsightsBooking[]>;
+    kpi?: (body: InsightsFilterBody) => Promise<KpiStats>;
+    trends?: (body: InsightsFilterBody) => Promise<EventTrendPoint[]>;
+    duration?: (body: InsightsFilterBody) => Promise<AverageDurationPoint[]>;
+    schedule?: () => Promise<Schedule | null>;
     eventTypes?: () => Promise<Array<{ id: number; title?: string | null; slug?: string | null }>>;
   },
 ): Promise<InsightsView> {
@@ -261,40 +261,45 @@ export async function buildInsights(
     notices.push("Some filters were invalid and were reset to safe defaults.");
   }
 
-  const loadedEventTypes = load.eventTypes ? await optional("event-types.list", load.eventTypes) : null;
-  const eventTypes = loadedEventTypes ?? [];
-  const spanFrom = query.previous?.from ?? query.range.from;
-  const spanTo = query.range.to;
+  const isTrends = query.tab === "trends";
+  const isPatterns = query.tab === "patterns";
+  const unfilteredView = query.eventTypeId === null;
+  const span = { ...query.range, from: query.previous?.from ?? query.range.from };
+  const bounds = rangeBounds(isTrends ? span : query.range, zone);
+  const paddedEnd = rangeBounds({ ...query.range, to: shift(query.range.to, 2) }, zone).end;
   const createdBounds = {
-    afterCreatedAt: new Date(rangeBounds({ from: spanFrom, to: spanTo, preset: "custom" }, zone).start).toISOString(),
-    beforeCreatedAt: new Date(rangeBounds({ from: spanFrom, to: spanTo, preset: "custom" }, zone).end).toISOString(),
+    afterCreatedAt: new Date(bounds.start - 1000).toISOString(),
+    beforeCreatedAt: new Date(bounds.end).toISOString(),
   };
+  // Include meetings crossing the first midnight when measuring schedule occupancy.
   const startQuery = {
-    afterStart: new Date(rangeBounds({ from: spanFrom, to: spanTo, preset: "custom" }, zone).start - 1000).toISOString(),
-    beforeEnd: new Date(rangeBounds({ from: spanFrom, to: shift(spanTo, 2), preset: "custom" }, zone).end).toISOString(),
+    afterStart: new Date(isPatterns
+      ? rangeBounds({ ...query.range, from: shift(query.range.from, -2) }, zone).start
+      : bounds.start - 1000).toISOString(),
+    beforeEnd: new Date(paddedEnd).toISOString(),
   };
   const updatedQuery = {
     afterUpdatedAt: createdBounds.afterCreatedAt,
     beforeUpdatedAt: createdBounds.beforeCreatedAt,
   };
 
-  const bookingQueries =
-    query.tab === "trends"
-      ? [
-          createdBounds,
-          startQuery,
-          updatedQuery,
-        ]
-      : [
-          {
-            afterStart: new Date(rangeBounds(query.range, zone).start - 1000).toISOString(),
-            beforeEnd: new Date(rangeBounds({ ...query.range, to: shift(query.range.to, 2) }, zone).end).toISOString(),
-          },
-        ];
-
-  const raw = (
-    await Promise.all(bookingQueries.map((item) => load.bookings(item)))
-  ).flat();
+  const { kpi, trends, duration, schedule, eventTypes: listTypes } = load;
+  const useTrends = isTrends && unfilteredView && !!kpi && !!trends;
+  const [loadedEventTypes, initial, stats, rows, averages, hours] = await Promise.all([
+    listTypes ? optional("event-types.list", listTypes) : null,
+    load.bookings(isTrends ? createdBounds : startQuery),
+    useTrends ? optional("insights.kpi", () => kpi(insightsBody(query.range, zone, "createdAt"))) : null,
+    useTrends ? optional("insights.trends", () => trends(insightsBody(span, zone, "createdAt"))) : null,
+    isPatterns && unfilteredView && query.grain === "daily" && duration
+      ? optional("insights.duration", () => duration(insightsBody(query.range, zone, "startTime"))) : null,
+    isPatterns && schedule ? optional("schedules.default", schedule) : null,
+  ]);
+  const eventTypes = loadedEventTypes ?? [];
+  const remoteCreated = stats && rows ? officialCreated(stats, rows, query, zone, profile.weekStart) : null;
+  const extraPages = isTrends
+    ? await Promise.all([load.bookings(startQuery), load.bookings(updatedQuery)])
+    : [];
+  const raw = initial.concat(...extraPages);
   const merged = new Map<string, InsightsBooking>();
   for (const booking of raw) merged.set(booking.uid, booking);
   const unfiltered = filterBookings([...merged.values()], null);
@@ -343,11 +348,14 @@ export async function buildInsights(
     const previousBounds = query.previous ? rangeBounds(query.previous, zone) : null;
     const createdAtAvailable = !missingCreatedAt(bookings) || bookings.length === 0;
     if (!createdAtAvailable) {
-      notices.push("Some bookings are missing a creation timestamp and are omitted from Created totals.");
+      notices.push(remoteCreated
+        ? "Bookings without creation times are excluded from the event type ranking."
+        : "Some bookings are missing a creation timestamp and are omitted from Created totals.");
     }
 
-    const source: TrendsView["source"] = "bookings";
-    const created = compareCounts(
+    const ranking = rankCreatedByEventType(bookings, currentBounds, catalog);
+    const breakdown = { ranking, rankingLabel: "Created by event type", createdAtAvailable };
+    const created = remoteCreated?.created ?? compareCounts(
       countCreated(bookings, currentBounds),
       previousBounds ? countCreated(bookings, previousBounds) : null,
     );
@@ -370,21 +378,13 @@ export async function buildInsights(
       rescheduled,
       cancelled,
       series: {
-        created: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "created", now),
+        created: remoteCreated?.series ?? createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "created", now),
         completed: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "completed", now),
         rescheduled: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "rescheduled", now),
         cancelled: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "cancelled", now),
       },
-      ranking: createdAtAvailable
-        ? rankCreatedByEventType(bookings, currentBounds, catalog)
-        : rankCreatedByEventType(
-            bookings.filter((booking) => booking.createdAt),
-            currentBounds,
-            catalog,
-          ),
-      rankingLabel: createdAtAvailable ? "Created by event type" : "Created by event type",
-      createdAtAvailable,
-      source,
+      ...breakdown,
+      source: remoteCreated ? "mixed" : "bookings",
     };
 
   }
@@ -393,8 +393,8 @@ export async function buildInsights(
     const meetings = eligibleMeetings(bookings, rangeBounds(query.range, zone));
     const totals = meetingTotals(meetings);
     const heat = heatmap(meetings, zone);
-    const durationSeries = averageDurationSeries(meetings, query.range, zone, query.grain, profile.weekStart);
-    const durationSource: PatternsView["durationSource"] = "bookings";
+    const localSeries = averageDurationSeries(meetings, query.range, zone, query.grain, profile.weekStart);
+    const daily = averages && officialDuration(averages, query.range, localSeries);
     view.patterns = {
       scheduledMinutes: totals.totalMinutes,
       meetings: totals.count,
@@ -405,8 +405,9 @@ export async function buildInsights(
       hours: heat.hours,
       observation: heatmapObservation(heat.peak, heat.ties, totals.count, profile.timeFormat),
       durationRanking: rankDurationByEventType(meetings, catalog),
-      durationSeries,
-      durationSource,
+      durationSeries: daily ?? localSeries,
+      durationSource: daily ? "insights-api" : "bookings",
+      schedule: hours ? utilization(hours, bookings, query.range, zone) : null,
     };
   }
 
@@ -449,7 +450,9 @@ export async function loadInsights(
   return buildInsights(profile, params, now, {
     bookings: (query) => fetchInsightsBookings(token, query, fetchImpl),
     eventTypes: () => fetchEventTypes(token, fetchImpl),
+    kpi: (body) => fetchKpiStats(token, body, fetchImpl),
+    trends: (body) => fetchEventTrends(token, body, fetchImpl),
+    duration: (body) => fetchAverageDuration(token, body, fetchImpl),
+    schedule: () => fetchDefaultSchedule(token, profile, fetchImpl),
   });
 }
-
-export { loadMergedBookings };

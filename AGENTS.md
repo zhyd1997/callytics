@@ -20,6 +20,10 @@
 - `modules/landing/motion/ArtworkMotion.tsx`: replay button, visibility and frame lifecycle for the lazy page-turn and paper-cut renderers
 - `modules/dashboard/overview/`: weekly metrics, activity, calendar, daily agenda and header
 - `modules/dashboard/insights/`: Booking trends, time patterns and attendee time zones
+- `lib/dal/bookingPages.ts`: shared cursor walker for Overview and Insights bookings
+- `lib/dal/bookingDetail.ts`: on-demand booking detail with host ownership checks
+- `lib/dal/schedules.ts`: default schedule lookup for utilization
+- `app/dashboard/booking-detail.ts`: authenticated server action for meeting detail
 - `modules/dashboard/App.tsx`: legacy analytics workspace retained for unused dashboard widgets
 - `app/demo/fixture.ts`: demo-only timeline and example week
 - `app/page.tsx`: static landing entry with route-scoped Inter
@@ -49,7 +53,7 @@
 
 ## Testing & Quality
 - Run `node --import tsx --test modules/landing/calendar.test.ts` for calendar and theme tests. See README for local previews.
-- Run `node --require ./lib/logger/test-preload.cjs --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts lib/logger/logger.test.ts lib/auth/refresh-token.test.ts lib/dal/overview.errors.test.ts app/api/cal/bookings/route.test.ts` for OAuth fixtures, Overview data, logging and error-handling tests. The preload stubs `server-only` so Node can import server modules.
+- Run `node --require ./lib/logger/test-preload.cjs --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts lib/insights/insights.test.ts lib/insights/contracts.test.ts lib/logger/logger.test.ts lib/auth/refresh-token.test.ts lib/dal/overview.errors.test.ts app/api/cal/bookings/route.test.ts` for OAuth fixtures, Overview data, Insights contracts, logging and error-handling tests. The preload stubs `server-only` so Node can import server modules.
 - Run `pnpm lint` before committing; ESLint is the current quality gate
 - Server modules must use the structured logger instead of `console`. Keep tokens, cookies, emails, booking payloads and raw upstream bodies out of logs.
 
@@ -70,8 +74,8 @@
 - Additional routes, data sources, or APIs needed to move beyond the placeholder copy
 
 ## Integration Notes
-- Overview uses `lib/dal/calProfile.ts`, `lib/dal/overview.ts`, `lib/schemas/overview.ts` and `lib/dto/overview.ts` for the profile, cursor contract (2026-05-01), local boundaries and minimal browser data. Keep credentials and participant processing on the server.
-- Keep `/api/cal/bookings` and older summary helpers on the separate offset-based contract. Insights uses the cursor bookings API plus optional Insights and event-type endpoints. Never pass access tokens from Overview to the proxy.
+- Overview uses `lib/dal/calProfile.ts`, `lib/dal/bookingPages.ts`, `lib/schemas/bookings.ts` and `lib/dto/overview.ts` for the profile, cursor contract (2026-05-01), local boundaries and minimal browser data. Keep credentials and participant processing on the server.
+- Keep `/api/cal/bookings` and older summary helpers on the separate offset-based contract. Insights combines cursor bookings with optional user-scoped Insights, event types and the default schedule. Fetch booking details only on demand and check ownership. See README for source and fallback rules. Never pass access tokens from Overview to the proxy.
 - Call `fetchCalBookingSummaryByStatus` when you only need aggregate counts per status; it fetches a single booking slice and returns `{ status, totalItems }`.
 - Use `fetchTopUpdatedBookings` to retrieve the three most recently updated bookings with `{ data, error, totalItems }`, where `totalItems` honors the API's pagination counts.
 

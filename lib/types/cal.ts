@@ -17,6 +17,7 @@ export const profilePayload = z.object({
   status: z.literal("success"),
   data: z.object({
     id: z.number().int().positive(),
+    defaultScheduleId: z.number().int().positive().nullish(),
     name: text,
     username: text,
     email: z.email().nullish(),

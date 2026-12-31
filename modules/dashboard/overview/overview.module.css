@@ -483,3 +483,14 @@
 @media (prefers-reduced-motion: reduce) {
   .page *, .header * { animation: none; transition: none; scroll-behavior: auto; }
 }
+
+.detailButton {
+  min-width: 0;
+  min-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 770;
+}
+.detailButton:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }

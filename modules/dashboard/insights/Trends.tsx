@@ -59,6 +59,11 @@ export function TrendsTab({
         })}
       </div>
 
+      <p className={s.note}>
+        {trends.source === "mixed"
+          ? "Created totals from Cal.com Insights. Other metrics and event types come from individual bookings."
+          : "Metrics and trends calculated from individual bookings."}
+      </p>
       <section className={s.section}>
         <div className={s.sectionHead}>
           <div>
