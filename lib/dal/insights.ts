@@ -55,7 +55,14 @@ async function postCalJson(
   fetchImpl: typeof fetch,
   meta: { operation: string; endpoint: string },
 ) {
-  const payloadBody = insightsRequestBody.parse(body);
+  const parsedBody = insightsRequestBody.safeParse(body);
+  if (!parsedBody.success) {
+    throw new CalRequestError(502, ErrorCode.CAL_API_INVALID_RESPONSE, {
+      ...meta,
+      method: "POST",
+    });
+  }
+  const payloadBody = parsedBody.data;
   const started = Date.now();
   let response: Response;
   try {

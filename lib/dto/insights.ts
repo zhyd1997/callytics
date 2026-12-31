@@ -6,7 +6,7 @@ import {
 } from "@/lib/dal/insights";
 import { fetchDefaultSchedule, type Schedule } from "@/lib/dal/schedules";
 import { utilization } from "@/lib/insights/utilization";
-import { insightsBody, officialDuration, officialTrends } from "@/lib/insights/official";
+import { insightsBody, officialCreated, officialDuration } from "@/lib/insights/official";
 import {
   averageDurationSeries,
   buildSeries,
@@ -62,7 +62,7 @@ export type TrendsView = {
   ranking: RankedItem[];
   rankingLabel: string;
   createdAtAvailable: boolean;
-  source: "insights-api" | "bookings";
+  source: "bookings" | "mixed";
 };
 
 export type PatternsView = {
@@ -295,8 +295,8 @@ export async function buildInsights(
     isPatterns && schedule ? optional("schedules.default", schedule) : null,
   ]);
   const eventTypes = loadedEventTypes ?? [];
-  const remote = stats && rows ? officialTrends(stats, rows, query, zone, profile.weekStart) : null;
-  const extraPages = isTrends && !remote
+  const remoteCreated = stats && rows ? officialCreated(stats, rows, query, zone, profile.weekStart) : null;
+  const extraPages = isTrends
     ? await Promise.all([load.bookings(startQuery), load.bookings(updatedQuery)])
     : [];
   const raw = initial.concat(...extraPages);
@@ -348,16 +348,14 @@ export async function buildInsights(
     const previousBounds = query.previous ? rangeBounds(query.previous, zone) : null;
     const createdAtAvailable = !missingCreatedAt(bookings) || bookings.length === 0;
     if (!createdAtAvailable) {
-      notices.push("Bookings without creation times are excluded from the event type ranking.");
+      notices.push(remoteCreated
+        ? "Bookings without creation times are excluded from the event type ranking."
+        : "Some bookings are missing a creation timestamp and are omitted from Created totals.");
     }
 
     const ranking = rankCreatedByEventType(bookings, currentBounds, catalog);
     const breakdown = { ranking, rankingLabel: "Created by event type", createdAtAvailable };
-    if (remote) {
-      view.trends = { ...remote, ...breakdown };
-      return view;
-    }
-    const created = compareCounts(
+    const created = remoteCreated?.created ?? compareCounts(
       countCreated(bookings, currentBounds),
       previousBounds ? countCreated(bookings, previousBounds) : null,
     );
@@ -380,13 +378,13 @@ export async function buildInsights(
       rescheduled,
       cancelled,
       series: {
-        created: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "created", now),
+        created: remoteCreated?.series ?? createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "created", now),
         completed: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "completed", now),
         rescheduled: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "rescheduled", now),
         cancelled: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "cancelled", now),
       },
       ...breakdown,
-      source: "bookings",
+      source: remoteCreated ? "mixed" : "bookings",
     };
 
   }

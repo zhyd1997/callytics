@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { BOOKING_DETAIL_VERSION, CAL_API_BASE_URL, CAL_BOOKINGS_ENDPOINT } from "@/constants/oauth";
+import { ErrorCode } from "@/lib/errors";
 import { bookingRecord } from "@/lib/schemas/bookings";
-import { getCalJson } from "./calProfile";
+import { CalRequestError, getCalJson } from "./calProfile";
 
 export const bookingUid = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/);
 const detail = bookingRecord.pick({ uid: true, status: true, start: true, end: true }).extend({
@@ -19,7 +20,14 @@ export async function fetchBookingDetail(
     operation: "booking.get", endpoint: "booking",
   });
   const parsed = payload.safeParse(raw);
-  if (!parsed.success) return null;
+  if (!parsed.success) {
+    throw new CalRequestError(502, ErrorCode.CAL_API_INVALID_RESPONSE, {
+      operation: "booking.get",
+      method: "GET",
+      endpoint: "booking",
+      apiVersion: BOOKING_DETAIL_VERSION,
+    });
+  }
   const data = parsed.data.data;
   const row = (Array.isArray(data) ? data : [data]).find((entry) =>
     entry.uid === uid && entry.hosts.some((host) => host.id === accountId),
