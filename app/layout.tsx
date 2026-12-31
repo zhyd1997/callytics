@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import type { ReactNode } from "react"
 import { Analytics } from "@vercel/analytics/next"
 import { Fraunces, IBM_Plex_Mono, Manrope } from "next/font/google"
@@ -24,6 +24,13 @@ const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
 })
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbfaf7" },
+    { media: "(prefers-color-scheme: dark)", color: "#191817" },
+  ],
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://callytics.vercel.app"),
@@ -55,6 +62,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <a href="#content" className="skip-link">
+            Skip to content
+          </a>
           <AppShell>{children}</AppShell>
           <Toaster />
           <Analytics />

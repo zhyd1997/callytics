@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { BrandMark } from "@/components/BrandMark";
+import { SITE_CONFIG } from "@/constants/site";
 import { signIn } from "@/lib/auth/sign-in";
 import { toast } from "sonner";
 import s from "./overview.module.css";
@@ -19,8 +21,16 @@ export function LoadError({
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <main className={s.page} data-overview="">
-      <section className="mx-auto max-w-lg space-y-6 px-5 py-28" role="alert">
+    <div className={s.page} data-overview="">
+      <header className={s.header}>
+        <div className={s.headerInner}>
+          <Link href="/" className={s.brand}>
+            <BrandMark />
+            {SITE_CONFIG.name}
+          </Link>
+        </div>
+      </header>
+      <main id="content" className="mx-auto max-w-lg space-y-6 px-5 py-28" role="alert">
         <h1 className="font-serif text-4xl">Couldn’t load your dashboard</h1>
         <p>
           {reconnect
@@ -56,9 +66,11 @@ export function LoadError({
           >
             {pending ? "Loading…" : "Try again"}
           </button>
-          <Link href="/">Home</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center">
+            Home
+          </Link>
         </div>
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }

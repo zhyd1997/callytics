@@ -66,6 +66,23 @@
   --muted-ink: #676562;
   --rule: #d3d0ca;
   --outline: #bcbab5;
+  --background: #fbfaf7;
+  --foreground: #121211;
+  --card: #fbfaf7;
+  --card-foreground: #121211;
+  --popover: #fbfaf7;
+  --popover-foreground: #121211;
+  --primary: #1b5341;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f0ea;
+  --secondary-foreground: #121211;
+  --muted: #f3f0ea;
+  --muted-foreground: #676562;
+  --accent: #efeae3;
+  --accent-foreground: #121211;
+  --border: #d3d0ca;
+  --input: #bcbab5;
+  --ring: #12513c;
 }
 :global(html:has([data-overview]) body) {
   background: #fbfaf7;
@@ -120,10 +137,7 @@
   align-items: center;
 }
 .headerInner { height: clamp(56px, 3.8vw, 64px); gap: min(3.6vw, 60px); }
-.brand { gap: 8px; font-size: clamp(24px, 2vw, 32px); font-weight: 850; letter-spacing: -.045em; }
-.brand img { border-radius: 6px; width: .95em; }
-.darkLogo, :global(.dark) .lightLogo { display: none; }
-:global(.dark) .darkLogo { display: block; }
+.brand { gap: 0.27em; font-size: clamp(24px, 2vw, 32px); font-weight: 850; letter-spacing: -.045em; }
 .nav { height: 100%; gap: min(1.6vw, 30px); margin-right: auto; }
 .nav > * { height: 100%; padding: 0 .6em; border-block: 3px solid transparent; }
 .nav > [aria-current] { border-bottom-color: var(--link); font-weight: 800; }
@@ -351,6 +365,7 @@
   padding: 0 .85em;
 }
 .searchField::placeholder { color: var(--muted-ink); }
+.searchField::-webkit-search-cancel-button { filter: grayscale(1); opacity: .7; }
 .searchList { color: var(--secondary-ink); }
 .searchList strong { color: var(--ink); }
 .placeholder { background: var(--rule); border-radius: 6px; height: 11cqw; margin-bottom: 5cqw; }
@@ -372,8 +387,7 @@
   .header { border-bottom: 0; }
   .headerInner, .layout { width: min(calc(100% - 32px), 650px); }
   .headerInner { height: 50px; border-bottom: 1px solid var(--rule); gap: 10px; }
-  .brand { margin-right: auto; font-size: 24px; gap: 4px; }
-  .brand img { width: 23px; }
+  .brand { margin-right: auto; font-size: 24px; gap: 0.26em; }
   .search { margin: 0; }
   .search svg { width: 21px; }
   .theme { display: none; }

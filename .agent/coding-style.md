@@ -13,7 +13,7 @@
 
 ## Styling
 - Use Tailwind utility classes first; reserve custom CSS tokens for `app/globals.css`.
-- The seasonal Halloween palette lives in `app/globals.css`; reuse existing tokens/animations (e.g., `gradient-flow`, `candle-flicker`) instead of re-declaring colors inline.
+- Shared paper and charcoal tokens live in `app/globals.css`. Reuse those tokens instead of re-declaring the older tea-green palette.
 - Avoid inline styles unless values are truly dynamic; extract repeated patterns into Tailwind components.
 
 ## Async and data

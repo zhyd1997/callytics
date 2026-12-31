@@ -18,7 +18,7 @@ export function Hero({ theme, scene, access }: HeroProps) {
   const Arrow = arrow === "right" ? ArrowRight : ArrowUpRight
 
   return (
-    <main className={styles.hero}>
+    <main id="content" className={styles.hero}>
       <div className={styles.copy}>
         <h1>
           <span>{headline[0]}</span> <span>{headline[1]}</span>
