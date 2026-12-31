@@ -1,7 +1,9 @@
-# OpenAPI excerpt for Overview, limited to consumed fields.
+# OpenAPI excerpt for Overview and Insights, limited to consumed fields.
 # https://cal.com/docs/api-reference/v2/bookings/get-all-bookings
 # https://cal.com/docs/api-reference/v2/me/get-my-profile
-# Legacy Insights, summary and /api/cal/bookings use 2024-08-13 with take/skip.
+# https://cal.com/docs/api-reference/v2/event-types/list-event-types
+# https://cal.com/docs/api-reference/v2/insights/get-booking-kpi-stats
+# Legacy summary and /api/cal/bookings use 2024-08-13 with take/skip.
 "/v2/me":
   get:
     summary: Read the connected profile (PROFILE_READ)
@@ -72,6 +74,9 @@
                       location: { type: string, nullable: true }
                       meetingUrl: { type: string, nullable: true }
                       hosts: { type: array, items: { type: object } }
+                      createdAt: { type: string, format: date-time }
+                      updatedAt: { type: string, format: date-time }
+                      rescheduledFromUid: { type: string, nullable: true }
                       attendees: { type: array, items: { type: object } }
                 pagination:
                   type: object

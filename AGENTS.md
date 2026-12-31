@@ -19,7 +19,8 @@
 - `modules/landing/motion/useScene.ts`: responsive image selection, session playback and reduced motion
 - `modules/landing/motion/ArtworkMotion.tsx`: replay button, visibility and frame lifecycle for the lazy page-turn and paper-cut renderers
 - `modules/dashboard/overview/`: weekly metrics, activity, calendar, daily agenda and header
-- `modules/dashboard/App.tsx`: existing analytics workspace under Insights
+- `modules/dashboard/insights/`: Booking trends, time patterns and attendee time zones
+- `modules/dashboard/App.tsx`: legacy analytics workspace retained for unused dashboard widgets
 - `app/demo/fixture.ts`: demo-only timeline and example week
 - `app/page.tsx`: static landing entry with route-scoped Inter
 - `app/dashboard/page.tsx`: authenticated server entry point for Overview and Insights
@@ -70,7 +71,7 @@
 
 ## Integration Notes
 - Overview uses `lib/dal/calProfile.ts`, `lib/dal/overview.ts`, `lib/schemas/overview.ts` and `lib/dto/overview.ts` for the profile, cursor contract (2026-05-01), local boundaries and minimal browser data. Keep credentials and participant processing on the server.
-- Keep `/api/cal/bookings`, Insights and older summary helpers on the separate offset-based contract. Never pass access tokens from Overview to the proxy.
+- Keep `/api/cal/bookings` and older summary helpers on the separate offset-based contract. Insights uses the cursor bookings API plus optional Insights and event-type endpoints. Never pass access tokens from Overview to the proxy.
 - Call `fetchCalBookingSummaryByStatus` when you only need aggregate counts per status; it fetches a single booking slice and returns `{ status, totalItems }`.
 - Use `fetchTopUpdatedBookings` to retrieve the three most recently updated bookings with `{ data, error, totalItems }`, where `totalItems` honors the API's pagination counts.
 

@@ -1,6 +1,5 @@
 import { dashboardData } from "@/app/(dashboard)/bookings/actions";
-import { App } from "@/modules/dashboard/App";
-import { DashboardHeader } from "@/modules/dashboard/overview/Header";
+import { InsightsScreen } from "@/modules/dashboard/insights/Insights";
 import { OverviewScreen } from "@/modules/dashboard/overview/Overview";
 import { LoadError } from "@/modules/dashboard/overview/LoadError";
 import type { PageQuery } from "@/modules/dashboard/overview/model";
@@ -9,14 +8,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const result = await dashboardData(await searchParams);
   if (result.kind === "error") return <LoadError {...result} />;
   if (result.kind === "insights") {
-    return (
-      <>
-        <DashboardHeader insights name={result.name} avatar={result.avatar} />
-        <main>
-          <App initialMeetings={result.records} />
-        </main>
-      </>
-    );
+    return <InsightsScreen data={result.data} />;
   }
   return <OverviewScreen data={result.data} />;
 }

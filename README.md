@@ -63,11 +63,20 @@ The refresh logic is implemented in `lib/auth/refresh-token.ts` and integrated i
 ### Weekly overview
 
 - Open `/dashboard` after sign-in. The profile sets the time zone, week start and clock. Invalid preferences fall back to UTC, Monday and 24-hour time. The calendar opens day navigation on phones. The week and day are independent URL parameters in YYYY-MM-DD format.
-- `/demo` uses a fixed example with the prior week selected. Meetings searches the selected week. Insights opens the previous analytics workspace, which still uses the legacy offset API and its own filters.
+- `/demo` uses a fixed example with the prior week selected. Meetings searches the selected week. Insights opens the redesigned analytics workspace with deterministic fixtures.
 - Overview requests [cursor pages](https://cal.com/docs/api-reference/v2/bookings/get-all-bookings) with version `2026-05-01`, 50 bookings at a time. An incomplete traversal or more than 100 pages per range fails the load. No cross-user caching or partial totals.
 - Meetings count by local start, including future accepted bookings. Self bookings and superseded records are excluded. Durations are scheduled minutes. An ended booking does not establish attendance.
 - The upstream query starts one second early and extends the end by two local calendar days because `beforeEnd` tests the end time. Very long bookings ending at or after this padded boundary may be missed. The loader applies exact half-open start boundaries locally.
-- Run `node --require ./lib/logger/test-preload.cjs --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts modules/landing/calendar.test.ts lib/logger/logger.test.ts lib/auth/refresh-token.test.ts lib/dal/overview.errors.test.ts app/api/cal/bookings/route.test.ts` for offline checks and `pnpm exec next build` for a build without migrations.
+- Run `node --require ./lib/logger/test-preload.cjs --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts lib/insights/insights.test.ts modules/landing/calendar.test.ts lib/logger/logger.test.ts lib/auth/refresh-token.test.ts lib/dal/overview.errors.test.ts app/api/cal/bookings/route.test.ts` for offline checks and `pnpm exec next build` for a build without migrations.
+
+### Insights
+
+- Open `/dashboard?view=insights`. Tabs are `trends` (default), `patterns` and `time-zones`. Date range, event type, grain, metric, reference hours and comparison meeting stay in the query string.
+- Default range is the last 30 local days in the profile time zone. UI dates are inclusive; loaders use half-open midnight bounds. Last month compares with the previous calendar month. Other ranges compare with the immediately preceding period of equal length.
+- Insights walks every cursor page of `GET /v2/bookings` (`cal-api-version: 2026-05-01`) for the selected range. Created counts use `createdAt`. Completed counts accepted, non-superseded meetings whose start falls in range and whose end is already past. Rescheduled counts replacement bookings (`rescheduledFromUid`). Cancelled counts cancelled bookings by `updatedAt` when present, excluding originals that were replaced by a reschedule.
+- Time patterns and attendee time zones use eligible confirmed meetings grouped by scheduled start. Self bookings and superseded records are excluded. Durations are scheduled minutes, not verified attendance.
+- Guest time zones come from each attendee. Missing or invalid IANA zones are excluded from the denominator and never replaced with the host zone. A meeting with several guests creates several guest-booking observations.
+- Displayed Insights metrics are aggregated from the complete booking pages. `POST /v2/insights/bookings/kpi-stats`, `event-trends` and `average-duration` require `INSIGHTS_READ` and are not required for the current view. `GET /v2/event-types` requires `EVENT_TYPE_READ` and `cal-api-version: 2026-06-12`. The current OAuth request still asks only for `BOOKING_READ PROFILE_READ`. When the event-type list is unavailable, names come from bookings. `/api/cal/bookings` remains on the legacy offset contract.
 
 ### Logging and error handling
 
