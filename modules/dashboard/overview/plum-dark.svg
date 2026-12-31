@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 195">
+  <defs>
+    <radialGradient id="red" cx=".47" cy=".95" r=".95">
+      <stop stop-color="#8a2a1c"/><stop offset=".56" stop-color="#d44532"/><stop offset="1" stop-color="#f47f6b"/>
+    </radialGradient>
+    <filter id="brush" x="-8%" y="-10%" width="116%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".24" numOctaves="3" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="3"/>
+    </filter>
+    <g id="petal">
+      <path fill="url(#red)" d="M0 0C-5-4-13-15-7-19Q-4-22 0-20C8-24 13-12 5-5Z"/>
+      <path fill="none" stroke="#f6b39a" stroke-width=".55" d="M-1-2Q-7-12-5-16M1-3L4-15M0-5L-1-18"/>
+    </g>
+    <g id="bloom">
+      <g opacity=".96">
+        <use href="#petal"/><use href="#petal" transform="rotate(67) scale(.87 .91)"/>
+        <use href="#petal" transform="rotate(132) scale(1.09 .83)"/>
+        <use href="#petal" transform="rotate(204) scale(.91 .98)"/>
+        <use href="#petal" transform="rotate(278) scale(.98 .95)"/>
+      </g>
+      <path fill="#6a2418" d="M-5-1L-1 4 6-3 0 1Z"/>
+      <path stroke="#ffe8a9" stroke-width=".6" fill="none" d="M-1 1L-7-6M0 0L-3-8M1-1L3-8M2 1L7-3M0 0L-8-2M0 1L-4 5M0 0L6 5"/>
+      <g fill="#ffdd91">
+        <circle cx="-7" cy="-6" r="1"/><circle cx="-3" cy="-8" r="1"/>
+        <circle cx="3" cy="-8" r=".95"/><circle cx="7" cy="-3" r=".85"/>
+        <circle cx="-8" cy="-2" r="1"/><circle cx="-4" cy="5" r=".7"/><circle cx="6" cy="5" r=".9"/>
+      </g>
+    </g>
+    <g id="bud">
+      <path d="M0 4Q-8-2-3-6Q3-10 5-2L2 3Z" fill="url(#red)"/>
+      <path d="M-5-2L0 2 5-2 1 6-1 5Z" fill="#5a4034"/>
+    </g>
+  </defs>
+  <g filter="url(#brush)">
+    <path fill="#9b968f" d="M277 40L255 58 247 60 233 75 218 80 205 98 194 104 185 103 175 110 158 110 139 106 119 106 105 117 87 124 74 128 57 123 42 115 33 114 13 105 24 113 40 117 43 121 54 124 63 130 74 132 86 129 93 130 100 123 115 118 126 111 140 111 158 114 170 114 165 122 150 135 162 129 171 123 178 115 190 114 197 110 204 111 218 94 226 87 238 83 250 72 262 68 277 56Z"/>
+    <path stroke="#c8c3bb" stroke-width="2" fill="none" d="M268 53L254 62 249 63 236 78 223 81 208 103M269 58L247 69 239 79M233 80L222 85 217 91M197 107L182 110 177 113"/>
+    <path fill="#8a857e" d="M242 76L229 67 224 54 213 52 206 42 193 35 199 16 190 34 179 30 174 36 190 39 201 44 207 52 221 57 226 72 235 79ZM175 118L169 126 168 140 160 147 153 163 141 180 149 176 150 183 153 174 163 151 172 143 172 130 181 115ZM78 130L63 141 42 145 34 152 60 145 68 142 80 134Z"/>
+    <g fill="none" stroke="#b0aba4" stroke-width="2.1">
+      <path d="M44 119L43 102 50 94M44 110L40 102M69 126L58 116M63 141L51 137M162 112L150 99M176 123L183 134M222 56L216 47M156 158L144 168M211 53L197 51"/>
+    </g>
+    <use href="#bud" transform="translate(12 104) rotate(-48) scale(.79)"/>
+    <use href="#bud" transform="translate(40 101) rotate(-24) scale(.63)"/>
+    <use href="#bud" transform="translate(51 94) rotate(21) scale(.83)"/>
+    <use href="#bud" transform="translate(34 152) rotate(-92) scale(.78)"/>
+    <use href="#bud" transform="translate(49 137) rotate(-57) scale(.84)"/>
+    <use href="#bud" transform="translate(150 98) rotate(-69) scale(.89)"/>
+    <use href="#bud" transform="translate(152 135) rotate(-93) scale(.74)"/>
+    <use href="#bud" transform="translate(142 171) rotate(-125) scale(.8)"/>
+    <use href="#bud" transform="translate(215 46) rotate(-26) scale(.65)"/>
+    <use href="#bud" transform="translate(201 12) rotate(20) scale(.96)"/>
+    <use href="#bloom" transform="translate(184 38) rotate(-15) scale(1.03 .92)"/>
+    <use href="#bloom" transform="translate(114 99) rotate(17) scale(1.17 1.03)"/>
+  </g>
+</svg>

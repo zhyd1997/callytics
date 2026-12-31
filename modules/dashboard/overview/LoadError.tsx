@@ -19,7 +19,7 @@ export function LoadError({
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <main className={s.page}>
+    <main className={s.page} data-overview="">
       <section className="mx-auto max-w-lg space-y-6 px-5 py-28" role="alert">
         <h1 className="font-serif text-4xl">Couldn’t load your dashboard</h1>
         <p>
