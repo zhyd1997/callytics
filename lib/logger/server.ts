@@ -123,6 +123,19 @@ const formatPretty = (record: LogRecord): string => {
   return parts.join(" ");
 };
 
+const ignoreStreamError = () => undefined;
+let outputStreamsGuarded = false;
+
+const guardOutputStreams = () => {
+  if (outputStreamsGuarded) {
+    return;
+  }
+
+  outputStreamsGuarded = true;
+  process.stdout.on("error", ignoreStreamError);
+  process.stderr.on("error", ignoreStreamError);
+};
+
 const writeRecord = (record: LogRecord): void => {
   const line = isProductionLogging()
     ? JSON.stringify(record)
@@ -130,6 +143,7 @@ const writeRecord = (record: LogRecord): void => {
   const stream = record.level === "warn" || record.level === "error"
     ? process.stderr
     : process.stdout;
+  guardOutputStreams();
   stream.write(`${line}\n`);
 };
 

@@ -2,12 +2,12 @@ import "server-only";
 import { headers } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { getValidAccessToken, TokenRefreshError } from "@/lib/auth/refresh-token";
+import { getValidAccessToken } from "@/lib/auth/refresh-token";
 import { CalRequestError } from "@/lib/dal/calProfile";
 import { CalBookingsApiError } from "@/lib/dal/calBookings";
 import { fetchNormalizedCalBookings, mapCalBookingsToMeetingCollection } from "@/lib/dto/calBookings";
 import { loadOverview } from "@/lib/dto/overview";
-import { classifyDashboardLoadError } from "@/lib/dashboard-errors";
+import { classifyDashboardLoadError, shouldLogDashboardFailure } from "@/lib/dashboard-errors";
 import type { PageQuery } from "@/modules/dashboard/overview/model";
 import {
   createLogger,
@@ -50,8 +50,8 @@ async function loadDashboardData(params: PageQuery) {
     unstable_rethrow(error);
     const classified = classifyDashboardLoadError(error);
 
-    // Token refresh already records its own lifecycle failure.
-    if (!(error instanceof TokenRefreshError)) {
+    // Refresh failures are already recorded by the auth lifecycle logger.
+    if (shouldLogDashboardFailure(error)) {
       const calError =
         error instanceof CalRequestError || error instanceof CalBookingsApiError
           ? error
@@ -60,7 +60,10 @@ async function loadDashboardData(params: PageQuery) {
         event: "dashboard.load.failed",
         operation,
         ...(classified.code && { code: classified.code }),
-        ...(typeof classified.status === "number" && { upstreamStatus: classified.status }),
+        ...(typeof classified.status === "number" && { status: classified.status }),
+        ...(typeof calError?.upstreamStatus === "number" && {
+          upstreamStatus: calError.upstreamStatus,
+        }),
         ...(calError?.endpoint && { endpoint: calError.endpoint }),
         ...(calError?.apiVersion && { apiVersion: calError.apiVersion }),
         ...(calError && "pageCount" in calError && typeof calError.pageCount === "number"

@@ -5,6 +5,7 @@ import {
   CAL_BOOKINGS_ENDPOINT,
 } from "@/constants/oauth";
 import {
+  classifyBodyFailure,
   classifyFetchFailure,
   ErrorCode,
   type CalRequestMeta,
@@ -32,6 +33,7 @@ export class CalBookingsApiError extends Error {
   readonly endpoint?: string;
   readonly apiVersion?: string;
   readonly durationMs?: number;
+  readonly upstreamStatus?: number;
 
   constructor(
     message: string,
@@ -50,6 +52,7 @@ export class CalBookingsApiError extends Error {
     this.endpoint = meta.endpoint;
     this.apiVersion = meta.apiVersion;
     this.durationMs = meta.durationMs;
+    this.upstreamStatus = meta.upstreamStatus;
   }
 }
 
@@ -175,20 +178,24 @@ export const fetchCalBookings = async (
     );
   }
 
-  const durationMs = Date.now() - started;
-
   let payload: unknown;
   try {
     payload = await response.json();
-  } catch {
+  } catch (error) {
     throw new CalBookingsApiError(
       "Cal.com bookings request failed.",
       response.ok ? 502 : response.status,
       undefined,
-      ErrorCode.CAL_API_INVALID_JSON,
-      { ...meta, durationMs },
+      classifyBodyFailure(error),
+      {
+        ...meta,
+        durationMs: Date.now() - started,
+        upstreamStatus: response.status,
+      },
     );
   }
+
+  const durationMs = Date.now() - started;
 
   if (!response.ok) {
     throw new CalBookingsApiError(
@@ -196,7 +203,7 @@ export const fetchCalBookings = async (
       response.status,
       undefined,
       ErrorCode.CAL_API_REQUEST_FAILED,
-      { ...meta, durationMs },
+      { ...meta, durationMs, upstreamStatus: response.status },
     );
   }
 

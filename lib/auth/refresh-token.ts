@@ -42,6 +42,8 @@ export class TokenRefreshError extends Error {
   readonly details?: unknown;
   readonly code: ErrorCodeName;
   readonly durationMs?: number;
+  readonly upstreamStatus?: number;
+  recorded = false;
 
   constructor(
     message: string,
@@ -49,6 +51,7 @@ export class TokenRefreshError extends Error {
     details?: unknown,
     code: ErrorCodeName = ErrorCode.OAUTH_REFRESH_FAILED,
     durationMs?: number,
+    upstreamStatus?: number,
   ) {
     super(message);
     this.name = "TokenRefreshError";
@@ -56,14 +59,17 @@ export class TokenRefreshError extends Error {
     this.details = details;
     this.code = code;
     this.durationMs = durationMs;
+    this.upstreamStatus = upstreamStatus;
   }
 }
 
 const logRefreshFailure = (error: TokenRefreshError): void => {
+  error.recorded = true;
   authLogger.error({
     event: "auth.token.refresh.failed",
     code: error.code,
-    ...(typeof error.status === "number" && { upstreamStatus: error.status }),
+    ...(typeof error.status === "number" && { status: error.status }),
+    ...(typeof error.upstreamStatus === "number" && { upstreamStatus: error.upstreamStatus }),
     ...(typeof error.durationMs === "number" && { durationMs: error.durationMs }),
     errorClass: error.name,
   });
@@ -209,6 +215,7 @@ export async function refreshCalAccessToken(
         undefined,
         ErrorCode.OAUTH_REFRESH_FAILED,
         Date.now() - started,
+        response.status,
       );
     }
 
@@ -216,13 +223,18 @@ export async function refreshCalAccessToken(
     let rawData: unknown;
     try {
       rawData = await response.json();
-    } catch {
+    } catch (error) {
       throw new TokenRefreshError(
-        "Invalid refresh token response format",
-        500,
+        error instanceof SyntaxError
+          ? "Invalid refresh token response format"
+          : "Failed to refresh access token",
+        error instanceof SyntaxError ? 500 : 502,
         undefined,
-        ErrorCode.OAUTH_REFRESH_INVALID_RESPONSE,
+        error instanceof SyntaxError
+          ? ErrorCode.OAUTH_REFRESH_INVALID_RESPONSE
+          : ErrorCode.OAUTH_REFRESH_FAILED,
         Date.now() - started,
+        response.status,
       );
     }
 
@@ -235,6 +247,7 @@ export async function refreshCalAccessToken(
         undefined,
         ErrorCode.OAUTH_REFRESH_INVALID_RESPONSE,
         Date.now() - started,
+        response.status,
       );
     }
 

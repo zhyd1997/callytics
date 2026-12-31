@@ -2,6 +2,10 @@ import { TokenRefreshError } from "@/lib/auth/refresh-token";
 import { CalBookingsApiError } from "@/lib/dal/calBookings";
 import { CalRequestError } from "@/lib/dal/calProfile";
 
+export function shouldLogDashboardFailure(error: unknown) {
+  return !(error instanceof TokenRefreshError && error.recorded);
+}
+
 export function classifyDashboardLoadError(error: unknown) {
   const status =
     error instanceof CalRequestError ||

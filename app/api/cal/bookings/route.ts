@@ -159,7 +159,7 @@ async function handleBookingsRequest(request: NextRequest) {
         ...(error.apiVersion && { apiVersion: error.apiVersion }),
         code: error.code,
         status,
-        upstreamStatus: error.status,
+        ...(typeof error.upstreamStatus === "number" && { upstreamStatus: error.upstreamStatus }),
         ...(typeof error.durationMs === "number" && { durationMs: error.durationMs }),
         errorClass: error.name,
       });

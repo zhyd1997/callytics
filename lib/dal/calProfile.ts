@@ -1,6 +1,7 @@
 import { CAL_PROFILE_ENDPOINT } from "@/constants/oauth";
 import { profilePayload, type CalProfile } from "@/lib/types/cal";
 import {
+  classifyBodyFailure,
   classifyFetchFailure,
   ErrorCode,
   type CalRequestMeta,
@@ -19,6 +20,7 @@ export class CalRequestError extends Error {
   readonly apiVersion?: string;
   readonly durationMs?: number;
   readonly pageCount?: number;
+  readonly upstreamStatus?: number;
 
   constructor(
     status: number,
@@ -35,6 +37,7 @@ export class CalRequestError extends Error {
     this.apiVersion = meta.apiVersion;
     this.durationMs = meta.durationMs;
     this.pageCount = meta.pageCount;
+    this.upstreamStatus = meta.upstreamStatus;
   }
 }
 
@@ -86,17 +89,17 @@ export async function getCalJson(
     });
   }
 
-  const durationMs = Date.now() - started;
-
   if (!response.ok) {
     throw new CalRequestError(response.status, ErrorCode.CAL_API_REQUEST_FAILED, {
       ...requestMeta,
-      durationMs,
+      durationMs: Date.now() - started,
+      upstreamStatus: response.status,
     });
   }
 
   try {
     const payload = (await response.json()) as unknown;
+    const durationMs = Date.now() - started;
     calLogger.debug({
       event: "cal.api.request.succeeded",
       operation,
@@ -107,10 +110,11 @@ export async function getCalJson(
       durationMs,
     });
     return payload;
-  } catch {
-    throw new CalRequestError(502, ErrorCode.CAL_API_INVALID_JSON, {
+  } catch (error) {
+    throw new CalRequestError(502, classifyBodyFailure(error), {
       ...requestMeta,
-      durationMs,
+      durationMs: Date.now() - started,
+      upstreamStatus: response.status,
     });
   }
 }

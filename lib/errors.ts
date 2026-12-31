@@ -30,6 +30,7 @@ export type CalRequestMeta = {
   readonly apiVersion?: string;
   readonly durationMs?: number;
   readonly pageCount?: number;
+  readonly upstreamStatus?: number;
 };
 
 export const isAbortError = (error: unknown): boolean => {
@@ -45,3 +46,13 @@ export const classifyFetchFailure = (
   error: unknown,
 ): typeof ErrorCode.CAL_API_TIMEOUT | typeof ErrorCode.CAL_API_NETWORK_ERROR =>
   isAbortError(error) ? ErrorCode.CAL_API_TIMEOUT : ErrorCode.CAL_API_NETWORK_ERROR;
+
+export const classifyBodyFailure = (
+  error: unknown,
+):
+  | typeof ErrorCode.CAL_API_INVALID_JSON
+  | typeof ErrorCode.CAL_API_TIMEOUT
+  | typeof ErrorCode.CAL_API_NETWORK_ERROR =>
+  error instanceof SyntaxError
+    ? ErrorCode.CAL_API_INVALID_JSON
+    : classifyFetchFailure(error);

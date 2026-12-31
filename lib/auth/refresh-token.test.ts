@@ -107,6 +107,8 @@ test("refresh failures distinguish missing accounts, expiry and upstream errors"
     });
     assert.match(missing, /auth.token.refresh.failed/);
     assert.match(missing, /auth.reauthentication.required/);
+    assert.match(missing, /status=404/);
+    assert.equal(missing.includes("upstream=404"), false);
     assert.equal(missing.includes("user-1"), false);
 
     prisma.account.findFirst = (async () => ({

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { NextRequest } from "next/server";
-import { classifyDashboardLoadError } from "@/lib/dashboard-errors";
+import { classifyDashboardLoadError, shouldLogDashboardFailure } from "@/lib/dashboard-errors";
 import { TokenRefreshError } from "@/lib/auth/refresh-token";
 import { CalRequestError } from "@/lib/dal/calProfile";
 import { ErrorCode } from "@/lib/errors";
@@ -106,4 +106,19 @@ test("dashboard reconnect and rate-limit classification stays intact", () => {
     ).reconnect,
     true,
   );
+  const missingAccount = new TokenRefreshError(
+    "No Cal.com account found for user",
+    404,
+    undefined,
+    ErrorCode.OAUTH_ACCOUNT_NOT_FOUND,
+  );
+  assert.equal(shouldLogDashboardFailure(missingAccount), true);
+  const refreshFailure = new TokenRefreshError(
+    "Failed to refresh access token",
+    403,
+    undefined,
+    ErrorCode.OAUTH_REFRESH_FAILED,
+  );
+  refreshFailure.recorded = true;
+  assert.equal(shouldLogDashboardFailure(refreshFailure), false);
 });

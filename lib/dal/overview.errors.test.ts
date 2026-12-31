@@ -3,6 +3,7 @@ import test from "node:test";
 import { fetchBookingRange } from "@/lib/dal/overview";
 import { CalRequestError } from "@/lib/dal/calProfile";
 import { fetchCalBookings, CalBookingsApiError } from "@/lib/dal/calBookings";
+import { getCalJson } from "@/lib/dal/calProfile";
 import { ErrorCode } from "@/lib/errors";
 import type { Booking } from "@/lib/schemas/overview";
 
@@ -79,7 +80,48 @@ test("legacy bookings classify invalid JSON and upstream failures", async () => 
     }),
     (error: unknown) =>
       error instanceof CalBookingsApiError &&
-      error.code === ErrorCode.CAL_API_INVALID_JSON,
+      error.code === ErrorCode.CAL_API_INVALID_JSON &&
+      error.status === 502 &&
+      error.upstreamStatus === 200,
+  );
+
+  const timeoutBody = new Response("{}", { status: 200 });
+  timeoutBody.json = async () => {
+    const error = new Error("timed out");
+    error.name = "TimeoutError";
+    throw error;
+  };
+  await assert.rejects(
+    fetchCalBookings({
+      accessToken: "test",
+      fetchImpl: async () => timeoutBody,
+    }),
+    (error: unknown) =>
+      error instanceof CalBookingsApiError &&
+      error.code === ErrorCode.CAL_API_TIMEOUT &&
+      error.upstreamStatus === 200,
+  );
+
+  await assert.rejects(
+    getCalJson("https://api.cal.com/v2/me", "test", async () => timeoutBody),
+    (error: unknown) =>
+      error instanceof CalRequestError &&
+      error.code === ErrorCode.CAL_API_TIMEOUT &&
+      error.upstreamStatus === 200,
+  );
+
+  await assert.rejects(
+    fetchCalBookings({
+      accessToken: "test",
+      fetchImpl: async () => {
+        throw new TypeError("fetch failed");
+      },
+    }),
+    (error: unknown) =>
+      error instanceof CalBookingsApiError &&
+      error.code === ErrorCode.CAL_API_NETWORK_ERROR &&
+      error.status === 502 &&
+      error.upstreamStatus === undefined,
   );
 
   await assert.rejects(
@@ -91,6 +133,7 @@ test("legacy bookings classify invalid JSON and upstream failures", async () => 
       error instanceof CalBookingsApiError &&
       error.code === ErrorCode.CAL_API_REQUEST_FAILED &&
       error.status === 403 &&
+      error.upstreamStatus === 403 &&
       error.details === undefined,
   );
 });
