@@ -7,9 +7,10 @@ import type {
 } from "@/lib/schemas/calBookings";
 import {
   fetchCalBookings,
+  CalBookingsApiError,
   type FetchCalBookingsOptions,
-  type CalBookingsApiError,
 } from "@/lib/dal/calBookings";
+import { ErrorCode } from "@/lib/errors";
 import type { Meeting, MeetingRecord, MeetingsPagination } from "@/lib/types/meeting";
 import { TOP_UPDATED_BOOKINGS_LIMIT, BOOKING_SUMMARY_FETCH_LIMIT } from "@/lib/constants/bookings";
 
@@ -105,7 +106,14 @@ const isCalBookingsApiResponse = (
 export const normalizeCalBookingsResponse = (
   payload: unknown,
 ): NormalizedCalBookingsResponse => {
-  if (isRecord(payload) && payload.status === "error") throw new Error("Cal.com returned an error.");
+  if (isRecord(payload) && payload.status === "error") {
+    throw new CalBookingsApiError(
+      "Cal.com returned an error.",
+      502,
+      undefined,
+      ErrorCode.CAL_API_INVALID_RESPONSE,
+    );
+  }
   if (isCalBookingsApiResponse(payload)) {
     return {
       items: payload.data,
@@ -145,7 +153,12 @@ export const normalizeCalBookingsResponse = (
     };
   }
 
-  throw new Error("Unsupported Cal.com bookings response shape.");
+  throw new CalBookingsApiError(
+    "Unsupported Cal.com bookings response shape.",
+    502,
+    undefined,
+    ErrorCode.CAL_API_INVALID_RESPONSE,
+  );
 };
 
 export const mapCalBookingToMeetingRecord = (booking: CalBooking): MeetingRecord => {
