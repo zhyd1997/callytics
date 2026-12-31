@@ -38,7 +38,15 @@ export const dateLabel = (date: string, format: string) => dayjs.utc(date).forma
 export const shift = (date: string, days: number) =>
   dayjs.utc(date).add(days, "day").format("YYYY-MM-DD");
 export const localDate = (time: number, zone: string) => dayjs.utc(time).tz(zone).format("YYYY-MM-DD");
-export const midnight = (date: string, zone: string) => dayjs.tz(date, zone).valueOf();
+
+export function midnight(date: string, zone: string) {
+  const resolved = dayjs.tz(date, zone).valueOf();
+  // Day.js can choose the second midnight. Try the pre-transition offset first.
+  const priorOffset = dayjs.utc(resolved).subtract(1, "day").tz(zone).utcOffset();
+  const earlier = dayjs.utc(date).valueOf() - priorOffset * 60_000;
+  return earlier < resolved && localDate(earlier, zone) === date ? earlier : resolved;
+}
+
 export const startOfWeek = (date: string, first: number) =>
   shift(date, -((dayjs.utc(date).day() - first + 7) % 7));
 

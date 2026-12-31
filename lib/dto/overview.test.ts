@@ -65,14 +65,23 @@ test("profile mapping keeps account IDs stable and falls back for missing prefer
 });
 
 test("cursor walk preserves bounds, de-duplicates UIDs, strips participants and reuses the week", async () => {
+  const withParticipants = {
+    ...slot,
+    uid: "b",
+    hosts: [{ email: "host@example.org" }],
+    attendees: [{ email: "attendee@example.org" }],
+  };
   const { requests, fetchImpl } = mock([
     page([slot], true, "a+b="),
-    page([slot, { ...slot, uid: "b" }]),
+    page([slot, withParticipants]),
   ]);
   const view = await loadOverview("test", {}, now, fetchImpl);
   assert.equal(view.meetings.length, 2);
   assert.equal(view.separateDay, undefined);
-  assert.equal("hosts" in view.meetings[0], false);
+  for (const meeting of view.meetings) {
+    assert.equal("hosts" in meeting, false);
+    assert.equal("attendees" in meeting, false);
+  }
   assert.equal(requests.length, 2);
   const [first, second] = requests.map((r) => r.searchParams);
   assert.equal(first.get("limit"), "50");
@@ -119,6 +128,24 @@ test("DST boundaries, exact midnight and overnight Sunday are assigned by local 
   assert.equal(requests[0].searchParams.get("beforeEnd"), "2026-03-11T04:00:00.000Z");
   assert.equal(clock(view.meetings[1].start, view), "11:55 PM");
   assert.equal(view.nextMidnight, Date.parse("2026-03-09T04:00:00Z"));
+});
+
+test("a repeated midnight starts the new week and day at its first occurrence", async (t) => {
+  const saturday = Date.parse("2026-10-31T16:00:00Z");
+  // Force the standard-time offset that makes Day.js choose the later midnight.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-01T12:00:00Z") });
+  const first = { ...slot, start: "2026-11-01T04:00:00Z", end: "2026-11-01T04:30:00Z" };
+  const second = { ...slot, uid: "b", start: "2026-11-01T05:00:00Z", end: "2026-11-01T05:30:00Z" };
+  const { requests, fetchImpl } = mock([page([first]), page([first, second])], {
+    ...profile,
+    timeZone: "America/Havana",
+    weekStart: "Sunday",
+  });
+  const view = await loadOverview("test", { day: "2026-11-01" }, saturday, fetchImpl);
+  assert.equal(view.nextMidnight, Date.parse(first.start));
+  assert.equal(view.meetings.length, 0);
+  assert.equal(requests[1].searchParams.get("afterStart"), "2026-11-01T03:59:59.000Z");
+  assert.deepEqual(agendaFor(view).items.map((item) => item.uid), ["a", "b"]);
 });
 
 test("Sunday start, separate distant day, autumn DST and zero metrics", async () => {

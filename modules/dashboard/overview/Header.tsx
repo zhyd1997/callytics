@@ -98,7 +98,15 @@ function Account({ name = "Account", avatar, demo }: Props) {
   );
 }
 
-function MeetingSearch({ data, close }: { data: Overview; close: () => void }) {
+function MeetingSearch({
+  data,
+  opener,
+  close,
+}: {
+  data: Overview;
+  opener: HTMLButtonElement;
+  close: () => void;
+}) {
   const [query, setQuery] = useState("");
   const matches = data.meetings.filter((item) =>
     item.title.toLowerCase().includes(query.trim().toLowerCase()),
@@ -110,7 +118,13 @@ function MeetingSearch({ data, close }: { data: Overview; close: () => void }) {
         if (!open) close();
       }}
     >
-      <DialogContent className="max-h-[85dvh] overflow-auto font-sans">
+      <DialogContent
+        className="max-h-[85dvh] overflow-auto font-sans"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          opener.focus();
+        }}
+      >
         <DialogTitle className="font-serif text-3xl">Meetings</DialogTitle>
         <DialogDescription>
           {weekLabel(data.week)} · {data.zone}
@@ -138,7 +152,7 @@ function MeetingSearch({ data, close }: { data: Overview; close: () => void }) {
 }
 
 export function DashboardHeader({ data, demo, insights, ...account }: Props) {
-  const [searching, setSearching] = useState(false);
+  const [searchOpener, setSearchOpener] = useState<HTMLButtonElement | null>(null);
   const path = demo ? "/demo" : "/dashboard";
   return (
     <header className={s.header}>
@@ -171,7 +185,7 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
               Meetings
             </a>
           ) : (
-            <button onClick={() => setSearching(true)}>
+            <button onClick={(event) => setSearchOpener(event.currentTarget)}>
               <Calendar />
               Meetings
             </button>
@@ -186,13 +200,19 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
           </Link>
         </nav>
         {data && (
-          <button aria-label="Search meetings" className={s.search} onClick={() => setSearching(true)}>
+          <button
+            aria-label="Search meetings"
+            className={s.search}
+            onClick={(event) => setSearchOpener(event.currentTarget)}
+          >
             <Search />
           </button>
         )}
         <Account demo={demo} {...account} />
       </div>
-      {searching && data && <MeetingSearch data={data} close={() => setSearching(false)} />}
+      {searchOpener && data && (
+        <MeetingSearch data={data} opener={searchOpener} close={() => setSearchOpener(null)} />
+      )}
     </header>
   );
 }

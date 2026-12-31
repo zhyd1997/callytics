@@ -13,9 +13,10 @@ export async function dashboardData(params: PageQuery) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/");
 
+  const operation = params.view === "insights" ? "insights" : "overview";
   try {
     const accessToken = await getValidAccessToken(session.session.userId);
-    if (params.view === "insights") {
+    if (operation === "insights") {
       // Keep the existing analysis workspace on its independent legacy API.
       const result = await fetchNormalizedCalBookings({
         accessToken,
@@ -36,6 +37,11 @@ export async function dashboardData(params: PageQuery) {
       error instanceof TokenRefreshError
         ? error.status
         : undefined;
+    console.error({
+      operation,
+      errorClass: error instanceof Error ? error.constructor.name : "Unknown",
+      ...(typeof status === "number" && { status }),
+    });
     const reconnect =
       status === 401 ||
       status === 403 ||

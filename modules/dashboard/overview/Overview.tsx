@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Agenda } from "./Agenda";
 import { DashboardHeader } from "./Header";
@@ -13,6 +13,7 @@ export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: 
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, transition] = useTransition();
+  const snapshot = useRef<{ now: number; receivedAt: number } | null>(null);
 
   const select = (key: "week" | "day", date?: string) => {
     const next = new URLSearchParams(params);
@@ -23,6 +24,9 @@ export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: 
 
   useEffect(() => {
     if (demo) return;
+    if (snapshot.current?.now !== data.now) {
+      snapshot.current = { now: data.now, receivedAt: performance.now() };
+    }
     const refresh = () => {
       if (!document.hidden) router.refresh();
     };
@@ -34,7 +38,8 @@ export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: 
       if (item.start > data.now) change = Math.min(change, item.start);
       if (item.end > data.now) change = Math.min(change, item.end);
     }
-    const timer = window.setTimeout(refresh, Math.max(1000, change - Date.now() + 250));
+    const elapsed = performance.now() - snapshot.current.receivedAt;
+    const timer = window.setTimeout(refresh, Math.max(1000, change - data.now - elapsed + 250));
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", restore);
     return () => {
