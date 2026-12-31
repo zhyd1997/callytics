@@ -4,6 +4,9 @@ import { z } from "zod";
 import type { WaitlistState } from "@/lib/schemas/waitlist";
 import { waitlistFormSchema } from "@/lib/schemas/waitlist";
 import { createWaitlistEntry } from "@/lib/dal/waitlist";
+import { createLogger, errorClassName } from "@/lib/logger/server";
+
+const waitlistLogger = createLogger({ module: "waitlist" });
 
 export async function joinWaitlist(initialState: WaitlistState, formData: FormData) {
   try {
@@ -25,7 +28,10 @@ export async function joinWaitlist(initialState: WaitlistState, formData: FormDa
       message: "Success",
     };
   } catch (error) {
-    console.error(error);
+    waitlistLogger.error({
+      event: "waitlist.join.failed",
+      errorClass: errorClassName(error),
+    });
     return {
       message: "An unexpected error occurred. Please try again later.",
     };

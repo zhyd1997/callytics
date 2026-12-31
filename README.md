@@ -40,6 +40,7 @@ The `preinstall` script generates an engine-free Prisma client for Accelerate. F
 | `CAL_COM_CLIENT_SECRET` | Yes | OAuth client secret from Cal.com | – |
 | `CAL_OAUTH_REDIRECT_URI` | Optional | Explicit redirect URI to override the auto-detected callback | `http://localhost:3000/api/cal/oauth/callback` |
 | `CAL_OAUTH_TOKEN_ENDPOINT` | Optional | Alternate Cal.com token endpoint (sandbox/self-hosted) | `https://app.cal.com/api/auth/oauth/token` |
+| `LOG_LEVEL` | Optional | Server log verbosity: `debug`, `info`, `warn` or `error` | `info` |
 
 Set `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` as shown in `.env.example`.
 
@@ -66,7 +67,17 @@ The refresh logic is implemented in `lib/auth/refresh-token.ts` and integrated i
 - Overview requests [cursor pages](https://cal.com/docs/api-reference/v2/bookings/get-all-bookings) with version `2026-05-01`, 50 bookings at a time. An incomplete traversal or more than 100 pages per range fails the load. No cross-user caching or partial totals.
 - Meetings count by local start, including future accepted bookings. Self bookings and superseded records are excluded. Durations are scheduled minutes. An ended booking does not establish attendance.
 - The upstream query starts one second early and extends the end by two local calendar days because `beforeEnd` tests the end time. Very long bookings ending at or after this padded boundary may be missed. The loader applies exact half-open start boundaries locally.
-- Run `node --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts modules/landing/calendar.test.ts` for offline checks and `pnpm exec next build` for a build without migrations.
+- Run `node --require ./lib/logger/test-preload.cjs --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts modules/landing/calendar.test.ts lib/logger/logger.test.ts lib/auth/refresh-token.test.ts lib/dal/overview.errors.test.ts app/api/cal/bookings/route.test.ts` for offline checks and `pnpm exec next build` for a build without migrations.
+
+### Logging and error handling
+
+- Server code writes structured logs through `lib/logger/server.ts`. Production emits one JSON object per line to stdout or stderr; local development uses a compact readable line.
+- Set `LOG_LEVEL` to `debug`, `info`, `warn` or `error`. The default is `info`. Successful Cal.com pagination stays at `debug` so the default level stays quiet unless a request fails.
+- Events use dotted names such as `auth.token.refresh.succeeded`, `cal.api.pagination.completed` and `dashboard.load.failed`.
+- Data access throws typed errors with stable codes. Authentication records token lifecycle events. Dashboard loaders and API routes report terminal failures once and return safe client messages.
+- A dashboard load or `/api/cal/bookings` request generates a local `requestId` and reuses it for related server work. Incoming client identifiers are not trusted.
+- Never log access tokens, refresh tokens, cookies, authorization headers, emails, booking payloads or raw upstream bodies.
+- On Vercel, open the project **Logs** view and filter by `event`, `code` or `requestId`.
 
 ### Database & Prisma 🗄️
 - Prisma schema lives in `prisma/schema.prisma` and generates the client under `app/generated/prisma`.
@@ -84,7 +95,7 @@ The refresh logic is implemented in `lib/auth/refresh-token.ts` and integrated i
 - `app/` – Next.js route handlers, layouts, API routes, and generated Prisma client
 - `modules/` – UI modules
 - `components/` – shared UI primitives (buttons, cards, theming controls)
-- `lib/` – Prisma client factory, waitlist data access layer, and schemas
+- `lib/` – Prisma client factory, waitlist data access layer, schemas, and server logging
 - `prisma/` – schema and migrations for the Postgres database
 - `.agent/` – onboarding docs, Cal.com OpenAPI excerpt, and shared conventions
 

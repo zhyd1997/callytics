@@ -1,19 +1,35 @@
 import "server-only";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getValidAccessToken, TokenRefreshError } from "@/lib/auth/refresh-token";
 import { CalRequestError } from "@/lib/dal/calProfile";
 import { CalBookingsApiError } from "@/lib/dal/calBookings";
 import { fetchNormalizedCalBookings, mapCalBookingsToMeetingCollection } from "@/lib/dto/calBookings";
 import { loadOverview } from "@/lib/dto/overview";
+import { classifyDashboardLoadError } from "@/lib/dashboard-errors";
 import type { PageQuery } from "@/modules/dashboard/overview/model";
+import {
+  createLogger,
+  createRequestId,
+  errorClassName,
+  runWithRequestContext,
+} from "@/lib/logger/server";
+
+const dashboardLogger = createLogger({ module: "dashboard" });
 
 export async function dashboardData(params: PageQuery) {
+  return runWithRequestContext({ requestId: createRequestId() }, () =>
+    loadDashboardData(params),
+  );
+}
+
+async function loadDashboardData(params: PageQuery) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/");
 
   const operation = params.view === "insights" ? "insights" : "overview";
+  const started = Date.now();
   try {
     const accessToken = await getValidAccessToken(session.session.userId);
     if (operation === "insights") {
@@ -31,21 +47,30 @@ export async function dashboardData(params: PageQuery) {
     }
     return { kind: "overview", data: await loadOverview(accessToken, params) } as const;
   } catch (error) {
-    const status =
-      error instanceof CalRequestError ||
-      error instanceof CalBookingsApiError ||
-      error instanceof TokenRefreshError
-        ? error.status
-        : undefined;
-    console.error({
-      operation,
-      errorClass: error instanceof Error ? error.constructor.name : "Unknown",
-      ...(typeof status === "number" && { status }),
-    });
-    const reconnect =
-      status === 401 ||
-      status === 403 ||
-      (error instanceof TokenRefreshError && (status === 400 || status === 404));
-    return { kind: "error", reconnect, limited: status === 429 } as const;
+    unstable_rethrow(error);
+    const classified = classifyDashboardLoadError(error);
+
+    // Token refresh already records its own lifecycle failure.
+    if (!(error instanceof TokenRefreshError)) {
+      const calError =
+        error instanceof CalRequestError || error instanceof CalBookingsApiError
+          ? error
+          : undefined;
+      dashboardLogger.error({
+        event: "dashboard.load.failed",
+        operation,
+        ...(classified.code && { code: classified.code }),
+        ...(typeof classified.status === "number" && { upstreamStatus: classified.status }),
+        ...(calError?.endpoint && { endpoint: calError.endpoint }),
+        ...(calError?.apiVersion && { apiVersion: calError.apiVersion }),
+        ...(calError && "pageCount" in calError && typeof calError.pageCount === "number"
+          ? { pageCount: calError.pageCount }
+          : {}),
+        durationMs: Date.now() - started,
+        errorClass: errorClassName(error),
+      });
+    }
+
+    return { kind: "error", reconnect: classified.reconnect, limited: classified.limited } as const;
   }
 }

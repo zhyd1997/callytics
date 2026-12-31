@@ -4,6 +4,15 @@ import {
   CAL_API_VERSION,
   CAL_BOOKINGS_ENDPOINT,
 } from "@/constants/oauth";
+import {
+  classifyFetchFailure,
+  ErrorCode,
+  type CalRequestMeta,
+  type ErrorCode as ErrorCodeName,
+} from "@/lib/errors";
+import { createLogger } from "@/lib/logger/server";
+
+const calLogger = createLogger({ module: "calcom", provider: "calcom" });
 
 export type FetchCalBookingsOptions = {
   readonly accessToken: string;
@@ -17,12 +26,30 @@ export type FetchCalBookingsOptions = {
 export class CalBookingsApiError extends Error {
   readonly status: number;
   readonly details: unknown;
+  readonly code: ErrorCodeName;
+  readonly operation?: string;
+  readonly method?: string;
+  readonly endpoint?: string;
+  readonly apiVersion?: string;
+  readonly durationMs?: number;
 
-  constructor(message: string, status: number, details: unknown) {
+  constructor(
+    message: string,
+    status: number,
+    details: unknown,
+    code: ErrorCodeName = ErrorCode.CAL_API_REQUEST_FAILED,
+    meta: CalRequestMeta = {},
+  ) {
     super(message);
     this.name = "CalBookingsApiError";
     this.status = status;
     this.details = details;
+    this.code = code;
+    this.operation = meta.operation;
+    this.method = meta.method;
+    this.endpoint = meta.endpoint;
+    this.apiVersion = meta.apiVersion;
+    this.durationMs = meta.durationMs;
   }
 }
 
@@ -89,6 +116,8 @@ const resolveApiVersion = (apiVersion?: string) => {
   return apiVersion ?? process.env.CAL_API_VERSION ?? CAL_API_VERSION;
 };
 
+const REQUEST_TIMEOUT_MS = 15000;
+
 export const fetchCalBookings = async (
   options: FetchCalBookingsOptions,
 ): Promise<unknown> => {
@@ -114,31 +143,72 @@ export const fetchCalBookings = async (
   const resolvedApiVersion = resolveApiVersion(apiVersion);
 
   const url = `${resolvedBaseUrl}${CAL_BOOKINGS_ENDPOINT}${buildQueryString(query)}`;
-
-  const response = await fetchImpl(url, {
+  const started = Date.now();
+  const meta = {
+    operation: "bookings.legacy",
     method: "GET",
-    headers: {
-      Authorization: `Bearer ${trimmedToken}`,
-      Accept: "application/json",
-      "cal-api-version": resolvedApiVersion,
-    },
-    signal,
-    cache: "no-store",
-  });
+    endpoint: "bookings",
+    apiVersion: resolvedApiVersion,
+  };
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
-  const payload = await response
-    .json()
-    .catch(() => ({
-      error: "Failed to parse response body as JSON.",
-    }));
+  let response: Response;
+  try {
+    response = await fetchImpl(url, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${trimmedToken}`,
+        Accept: "application/json",
+        "cal-api-version": resolvedApiVersion,
+      },
+      signal: requestSignal,
+      cache: "no-store",
+    });
+  } catch (error) {
+    throw new CalBookingsApiError(
+      "Cal.com bookings request failed.",
+      502,
+      undefined,
+      classifyFetchFailure(error),
+      { ...meta, durationMs: Date.now() - started },
+    );
+  }
+
+  const durationMs = Date.now() - started;
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new CalBookingsApiError(
+      "Cal.com bookings request failed.",
+      response.ok ? 502 : response.status,
+      undefined,
+      ErrorCode.CAL_API_INVALID_JSON,
+      { ...meta, durationMs },
+    );
+  }
 
   if (!response.ok) {
     throw new CalBookingsApiError(
       "Cal.com bookings request failed.",
       response.status,
-      JSON.stringify(payload),
+      undefined,
+      ErrorCode.CAL_API_REQUEST_FAILED,
+      { ...meta, durationMs },
     );
   }
+
+  calLogger.debug({
+    event: "cal.api.request.succeeded",
+    operation: meta.operation,
+    method: meta.method,
+    endpoint: meta.endpoint,
+    apiVersion: meta.apiVersion,
+    upstreamStatus: response.status,
+    durationMs,
+  });
 
   return payload;
 };

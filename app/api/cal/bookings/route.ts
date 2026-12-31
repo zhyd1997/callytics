@@ -8,8 +8,16 @@ import {
 } from "@/lib/dto/calBookings";
 import { calBookingsQuerySchema } from "@/lib/schemas/calBookings";
 import { ZodError } from "zod";
+import {
+  createLogger,
+  createRequestId,
+  errorClassName,
+  runWithRequestContext,
+} from "@/lib/logger/server";
 
 export const dynamic = "force-dynamic";
+
+const routeLogger = createLogger({ module: "bookings", provider: "calcom" });
 
 function parseAuthorizationHeader(request: NextRequest) {
   const header = request.headers.get("authorization") ?? request.headers.get("Authorization");
@@ -77,25 +85,30 @@ const createEmptyPagination = (query?: CalBookingsQuery) => {
 
 const createMeetingErrorResponse = (
   message: string,
-  details?: unknown,
   query?: CalBookingsQuery,
-): Meeting => {
-  const errorPayload: Record<string, unknown> = { message };
-  if (typeof details !== "undefined") {
-    errorPayload.details = details;
-  }
-
-  return {
-    status: "error",
-    data: [],
-    pagination: createEmptyPagination(query),
-    error: errorPayload,
-  };
-};
+): Meeting => ({
+  status: "error",
+  data: [],
+  pagination: createEmptyPagination(query),
+  error: { message },
+});
 
 export async function GET(request: NextRequest) {
+  return runWithRequestContext({ requestId: createRequestId() }, () =>
+    handleBookingsRequest(request),
+  );
+}
+
+async function handleBookingsRequest(request: NextRequest) {
+  const started = Date.now();
   const accessToken = parseAuthorizationHeader(request);
   if (!accessToken) {
+    routeLogger.warn({
+      event: "api.bookings.unauthorized",
+      operation: "bookings.legacy",
+      status: 401,
+      durationMs: Date.now() - started,
+    });
     return NextResponse.json(
       createMeetingErrorResponse(
         "Missing or invalid Authorization header. Expected `Bearer <token>`.",
@@ -108,15 +121,22 @@ export async function GET(request: NextRequest) {
   try {
     query = mapSearchParamsToQuery(request.nextUrl.searchParams);
   } catch (error) {
+    routeLogger.warn({
+      event: "api.bookings.invalid_query",
+      operation: "bookings.legacy",
+      status: 400,
+      errorClass: errorClassName(error),
+      durationMs: Date.now() - started,
+    });
     if (error instanceof ZodError) {
       return NextResponse.json(
-        createMeetingErrorResponse("Invalid query parameters.", error.flatten()),
+        createMeetingErrorResponse("Invalid query parameters."),
         { status: 400 },
       );
     }
 
     return NextResponse.json(
-      createMeetingErrorResponse("Failed to parse query parameters.", error),
+      createMeetingErrorResponse("Failed to parse query parameters."),
       { status: 400 },
     );
   }
@@ -130,14 +150,34 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(mapNormalizedCalBookingsToMeeting(result, query));
   } catch (error) {
     if (error instanceof CalBookingsApiError) {
+      const status = error.status || 500;
+      routeLogger.error({
+        event: "api.bookings.request.failed",
+        operation: error.operation ?? "bookings.legacy",
+        method: error.method ?? "GET",
+        endpoint: error.endpoint ?? "bookings",
+        ...(error.apiVersion && { apiVersion: error.apiVersion }),
+        code: error.code,
+        status,
+        upstreamStatus: error.status,
+        ...(typeof error.durationMs === "number" && { durationMs: error.durationMs }),
+        errorClass: error.name,
+      });
       return NextResponse.json(
-        createMeetingErrorResponse(error.message, error.details, query),
-        { status: error.status || 500 },
+        createMeetingErrorResponse(error.message, query),
+        { status },
       );
     }
 
+    routeLogger.error({
+      event: "api.bookings.request.failed",
+      operation: "bookings.legacy",
+      status: 500,
+      durationMs: Date.now() - started,
+      errorClass: errorClassName(error),
+    });
     return NextResponse.json(
-      createMeetingErrorResponse("Unexpected error while fetching Cal.com bookings.", error, query),
+      createMeetingErrorResponse("Unexpected error while fetching Cal.com bookings.", query),
       { status: 500 },
     );
   }

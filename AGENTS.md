@@ -35,6 +35,9 @@
 - `lib/schemas/calBookings.ts`: legacy offset-based API schemas
 - `lib/dto/calBookings.ts`: Normalization helpers and higher-level getters (summary, top bookings) built atop the DAL
 - `lib/dal/calBookings.ts`: Low-level fetchers returning raw Cal.com API responses with typed error handling
+- `lib/logger/server.ts`: server-only structured logger with child context and request correlation
+- `lib/logger/config.ts`: log levels, allowlisted fields and production JSON vs local pretty output
+- `lib/errors.ts`: stable Cal.com and OAuth error codes independent of the logger
 - `app/(marketing)/waitlist/actions.ts`: server action for waitlist joins used by landing UI
 - `app/(dashboard)/bookings/actions.ts`: server-only dashboard loader for one verified session and token per load
 
@@ -45,8 +48,9 @@
 
 ## Testing & Quality
 - Run `node --import tsx --test modules/landing/calendar.test.ts` for calendar and theme tests. See README for local previews.
-- Run `node --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts` for OAuth fixtures and Overview data tests.
+- Run `node --require ./lib/logger/test-preload.cjs --import tsx --test lib/auth/cal-provider.test.ts lib/dto/overview.test.ts lib/logger/logger.test.ts lib/auth/refresh-token.test.ts lib/dal/overview.errors.test.ts app/api/cal/bookings/route.test.ts` for OAuth fixtures, Overview data, logging and error-handling tests. The preload stubs `server-only` so Node can import server modules.
 - Run `pnpm lint` before committing; ESLint is the current quality gate
+- Server modules must use the structured logger instead of `console`. Keep tokens, cookies, emails, booking payloads and raw upstream bodies out of logs.
 
 ## Conventions
 - Favor server components unless client interactivity is required; mark client modules with the `"use client"` directive
@@ -69,6 +73,14 @@
 - Keep `/api/cal/bookings`, Insights and older summary helpers on the separate offset-based contract. Never pass access tokens from Overview to the proxy.
 - Call `fetchCalBookingSummaryByStatus` when you only need aggregate counts per status; it fetches a single booking slice and returns `{ status, totalItems }`.
 - Use `fetchTopUpdatedBookings` to retrieve the three most recently updated bookings with `{ data, error, totalItems }`, where `totalItems` honors the API's pagination counts.
+
+## Logging and Errors
+- Import the logger from `lib/logger/server.ts` in server-only modules. Do not import it from client components.
+- Use `LOG_LEVEL` (`debug`, `info`, `warn`, `error`) to control verbosity. The default is `info`. Production emits JSON to stdout/stderr.
+- Name events with stable dotted identifiers such as `auth.token.refresh.failed` or `dashboard.load.failed`.
+- DAL code should throw typed errors with operation metadata. Authentication owns token lifecycle logs. Route handlers and dashboard loaders report terminal failures once.
+- Correlate a dashboard load or bookings proxy call with a locally generated `requestId`. Do not invent identifiers when no request context exists.
+- On Vercel, inspect production logs in the project's Logs view and filter by `event`, `code` or `requestId`.
 
 ## Token Refresh
 - Access tokens are automatically refreshed when expired (or within 5 minutes of expiry)
