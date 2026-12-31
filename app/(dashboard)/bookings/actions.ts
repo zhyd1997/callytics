@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { getValidAccessToken } from "@/lib/auth/refresh-token";
 import { CalRequestError } from "@/lib/dal/calProfile";
 import { CalBookingsApiError } from "@/lib/dal/calBookings";
-import { fetchNormalizedCalBookings, mapCalBookingsToMeetingCollection } from "@/lib/dto/calBookings";
+import { loadInsights } from "@/lib/dto/insights";
 import { loadOverview } from "@/lib/dto/overview";
 import { classifyDashboardLoadError, shouldLogDashboardFailure } from "@/lib/dashboard-errors";
 import type { PageQuery } from "@/modules/dashboard/overview/model";
@@ -33,17 +33,7 @@ async function loadDashboardData(params: PageQuery) {
   try {
     const accessToken = await getValidAccessToken(session.session.userId);
     if (operation === "insights") {
-      // Keep the existing analysis workspace on its independent legacy API.
-      const result = await fetchNormalizedCalBookings({
-        accessToken,
-        query: { sortUpdatedAt: "desc", take: 100 },
-      });
-      return {
-        kind: "insights",
-        name: session.user.name,
-        avatar: session.user.image,
-        records: mapCalBookingsToMeetingCollection(result.items),
-      } as const;
+      return { kind: "insights", data: await loadInsights(accessToken, params) } as const;
     }
     return { kind: "overview", data: await loadOverview(accessToken, params) } as const;
   } catch (error) {

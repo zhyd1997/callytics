@@ -183,10 +183,10 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
             Overview
           </Link>
           {insights ? (
-            <a href="#meetings">
+            <Link href={path} prefetch={false}>
               <Calendar />
               Meetings
-            </a>
+            </Link>
           ) : (
             <button onClick={(event) => setSearchOpener(event.currentTarget)}>
               <Calendar />
