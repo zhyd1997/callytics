@@ -46,6 +46,8 @@ const endpointIdFromUrl = (url: string): string => {
     const path = new URL(url).pathname;
     if (path.endsWith("/me")) return "profile";
     if (path.endsWith("/bookings")) return "bookings";
+    if (path.endsWith("/event-types")) return "event-types";
+    if (path.includes("/insights/")) return "insights";
   } catch {
     // Fall through to a generic identifier rather than logging the raw URL.
   }
