@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   formatHour,
+  formatHours,
   orderedWeekdays,
   weekdayShort,
   type HeatCell,
@@ -13,7 +14,7 @@ import s from "./insights.module.css";
 
 export function PatternsTab({ data }: { data: InsightsView }) {
   const patterns = data.patterns;
-  const [active, setActive] = useState<HeatCell | null>(null);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
   const days = orderedWeekdays(data.weekStart);
   const max = Math.max(1, ...(patterns?.heatmap.map((cell) => cell.count) ?? [1]));
   const lookup = useMemo(() => {
@@ -23,6 +24,8 @@ export function PatternsTab({ data }: { data: InsightsView }) {
   }, [patterns]);
 
   if (!patterns) return null;
+  const active = activeKey ? (lookup.get(activeKey) ?? null) : null;
+  const setActive = (cell: HeatCell | null) => setActiveKey(cell ? `${cell.weekday}-${cell.hour}` : null);
 
   const level = (count: number) => {
     if (!count) return 0;
@@ -153,7 +156,7 @@ export function PatternsTab({ data }: { data: InsightsView }) {
       <div className={s.split}>
         <section>
           <h2>Time by event type</h2>
-          <Ranking items={patterns.durationRanking} format={(value) => `${Math.round(value / 60) || value}${value >= 60 ? "h" : "m"}`} />
+          <Ranking items={patterns.durationRanking} format={formatHours} />
         </section>
         <section>
           <h2>Average duration</h2>

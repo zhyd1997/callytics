@@ -45,8 +45,11 @@ export function TimeZonesTab({
           <div>
             <h2>When guests meet</h2>
             <p className={s.note}>
-              Hours are in each guest’s local time. {pad(data.hoursFrom)} is inside the reference interval and{" "}
-              {pad(data.hoursTo)} is outside. These hours are not verified working schedules.
+              Hours are in each guest’s local time.{" "}
+              {data.hoursFrom === data.hoursTo
+                ? "The selected interval is empty, so every start counts as outside."
+                : `${pad(data.hoursFrom)} is inside the reference interval and ${pad(data.hoursTo)} is outside.`}{" "}
+              These hours are not verified working schedules.
             </p>
           </div>
           <div className={s.hoursControl}>
@@ -182,17 +185,29 @@ function Histogram({
   max: number;
 }) {
   return (
-    <div className={s.hist} aria-hidden>
-      {hours.map((hour) => (
-        <span
-          key={hour.hour}
-          data-outside={hour.outside}
-          data-empty={hour.count === 0}
-          style={{ height: `${hour.count ? Math.max(18, (hour.count / max) * 100) : 8}%` }}
-          title={`${hour.hour}:00 · ${hour.count}`}
-        />
-      ))}
-    </div>
+    <>
+      <div className={s.hist} aria-hidden>
+        {hours.map((hour) => (
+          <span
+            key={hour.hour}
+            data-outside={hour.outside}
+            data-empty={hour.count === 0}
+            style={{ height: `${hour.count ? Math.max(18, (hour.count / max) * 100) : 8}%` }}
+            title={`${hour.hour}:00 · ${hour.count}`}
+          />
+        ))}
+      </div>
+      <div className={s.srOnly}>
+        <ul>
+          {hours.map((hour) => (
+            <li key={hour.hour}>
+              {String(hour.hour).padStart(2, "0")}:00 · {hour.count}
+              {hour.outside ? " outside reference hours" : " inside reference hours"}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   );
 }
 

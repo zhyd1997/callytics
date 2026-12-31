@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { localDate, midnight, shift } from "@/modules/dashboard/overview/model";
+import { z } from "zod";
 import {
   insightsPreset,
   insightsTab,
@@ -35,10 +36,11 @@ export type ResolvedInsightsQuery = {
 const first = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
-const civil = (value: string | undefined) =>
-  value && /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= "1900-01-01" && value < "2100-01-01"
-    ? value
-    : undefined;
+const civilDate = z.iso.date();
+const civil = (value: string | undefined) => {
+  if (!value || !civilDate.safeParse(value).success) return undefined;
+  return value >= "1900-01-01" && value < "2100-01-01" ? value : undefined;
+};
 
 export const dayCount = (from: string, to: string) =>
   dayjs.utc(to).diff(dayjs.utc(from), "day") + 1;

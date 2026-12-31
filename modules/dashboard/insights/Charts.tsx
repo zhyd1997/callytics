@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   Area,
   CartesianGrid,
+  ComposedChart,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -32,23 +33,24 @@ export function TrendChart({
   return (
     <div className={s.chart} role="img" aria-label={`${currentLabel} compared with ${previousLabel ?? "no previous period"}`}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={220}>
-        <LineChart data={data} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
+        <ComposedChart data={data} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} strokeDasharray="3 6" stroke="var(--rule)" />
           <XAxis dataKey="label" ticks={ticks} tickLine={false} axisLine={false} minTickGap={16} />
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
           <Tooltip
-            content={({ active, payload, label }) =>
-              active && payload?.length ? (
+            content={({ active, payload, label }) => {
+              const rows = [...new Map((payload ?? []).map((item) => [String(item.dataKey), item])).values()];
+              return active && rows.length ? (
                 <div className={s.tooltip}>
                   <div>{label}</div>
-                  {payload.map((item) => (
+                  {rows.map((item) => (
                     <div key={String(item.dataKey)}>
                       {item.name}: {item.value ?? "—"}
                     </div>
                   ))}
                 </div>
-              ) : null
-            }
+              ) : null;
+            }}
           />
           <Area type="linear" dataKey="current" stroke="none" fill="var(--green)" fillOpacity={0.12} connectNulls={false} />
           {previousLabel && (
@@ -63,7 +65,7 @@ export function TrendChart({
             />
           )}
           <Line type="linear" dataKey="current" name={currentLabel} stroke="var(--green)" strokeWidth={2.4} dot={false} connectNulls={false} />
-        </LineChart>
+        </ComposedChart>
       </ResponsiveContainer>
       <div className={s.srOnly}>
         <table>
@@ -111,7 +113,7 @@ export function DurationChart({
               ) : null
             }
           />
-          <Line type="linear" dataKey="average" stroke="var(--green)" strokeWidth={2.2} dot={false} connectNulls={false} />
+          <Line type="linear" dataKey="average" stroke="var(--green)" strokeWidth={2.2} dot={{ r: 3, fill: "var(--green)" }} connectNulls={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>

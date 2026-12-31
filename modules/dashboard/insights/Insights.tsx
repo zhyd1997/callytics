@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import { DashboardHeader } from "@/modules/dashboard/overview/Header";
 import overview from "@/modules/dashboard/overview/overview.module.css";
 import type { InsightsView } from "@/lib/dto/insights";
@@ -22,14 +22,21 @@ export function InsightsScreen({ data, demo = false }: { data: InsightsView; dem
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, start] = useTransition();
+  const pendingQuery = useRef<URLSearchParams | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    pendingQuery.current = null;
+  }, [params]);
 
   const update = (patch: Record<string, string | null>) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(pendingQuery.current ?? params);
     next.set("view", "insights");
     for (const [key, value] of Object.entries(patch)) {
       if (value === null || value === "") next.delete(key);
       else next.set(key, value);
     }
+    pendingQuery.current = next;
     start(() => router.push(`${pathname}?${next.toString()}`, { scroll: false }));
   };
 
@@ -39,7 +46,7 @@ export function InsightsScreen({ data, demo = false }: { data: InsightsView; dem
       <main className={s.main} aria-busy={pending}>
         <div className={s.titleRow}>
           <h1>Insights</h1>
-          <InsightsFilters data={data} update={update} />
+          <InsightsFilters key={`${data.range.from}-${data.range.to}`} data={data} update={update} />
         </div>
         <div
           className={s.tabs}
@@ -47,14 +54,20 @@ export function InsightsScreen({ data, demo = false }: { data: InsightsView; dem
           aria-label="Insights"
           onKeyDown={(event) => {
             if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+            event.preventDefault();
             const index = TABS.findIndex(([id]) => id === data.tab);
-            const next = TABS[(index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+            const nextIndex = (index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
+            const next = TABS[nextIndex];
             update({ tab: next[0] === "trends" ? null : next[0] });
+            tabRefs.current[nextIndex]?.focus();
           }}
         >
-          {TABS.map(([id, desktop, mobile]) => (
+          {TABS.map(([id, desktop, mobile], index) => (
             <button
               key={id}
+              ref={(node) => {
+                tabRefs.current[index] = node;
+              }}
               role="tab"
               className={s.tab}
               aria-selected={data.tab === id}
@@ -72,7 +85,9 @@ export function InsightsScreen({ data, demo = false }: { data: InsightsView; dem
           </p>
         ))}
         {data.tab === "trends" && <TrendsTab data={data} update={update} />}
-        {data.tab === "patterns" && <PatternsTab data={data} />}
+        {data.tab === "patterns" && (
+          <PatternsTab key={`${data.range.from}-${data.range.to}-${data.eventTypeId ?? "all"}`} data={data} />
+        )}
         {data.tab === "time-zones" && <TimeZonesTab data={data} update={update} />}
       </main>
     </div>

@@ -29,7 +29,7 @@ export function TrendsTab({
   const trends = data.trends;
   if (!trends) return null;
   const series = trends.series[data.metric];
-  const empty = series.every((point) => !point.current);
+  const empty = series.every((point) => !point.current && !point.previous);
 
   return (
     <>

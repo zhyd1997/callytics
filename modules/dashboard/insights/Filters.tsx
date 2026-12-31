@@ -17,6 +17,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { presetLabel } from "@/lib/insights/range";
 import type { InsightsView } from "@/lib/dto/insights";
 import s from "./insights.module.css";
@@ -62,6 +69,7 @@ export function InsightsFilters({
         <Choice
           key={value}
           mobile={mobile}
+          plain
           selected={data.range.preset === value}
           onSelect={() => update({ range: value, from: null, to: null })}
         >
@@ -107,7 +115,7 @@ export function InsightsFilters({
 
   return (
     <div className={s.filters}>
-      <Picker mobile={mobile} label={rangeLabel} icon={<Calendar size={16} />} title="Date range">
+      <Picker mobile={mobile} desktopDialog label={rangeLabel} icon={<Calendar size={16} />} title="Date range">
         {rangeChoices}
       </Picker>
       <Picker mobile={mobile} label={eventLabel} icon={<SlidersHorizontal size={16} />} title="Event type">
@@ -119,12 +127,14 @@ export function InsightsFilters({
 
 function Picker({
   mobile,
+  desktopDialog = false,
   label,
   icon,
   title,
   children,
 }: {
   mobile: boolean;
+  desktopDialog?: boolean;
   label: string;
   icon: ReactNode;
   title: string;
@@ -149,6 +159,18 @@ function Picker({
       </Drawer>
     );
   }
+  if (desktopDialog) {
+    return (
+      <Dialog>
+        <DialogTrigger asChild>{trigger}</DialogTrigger>
+        <DialogContent className="max-h-[85dvh] overflow-auto">
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>Filters stay in the URL and apply to every Insights tab.</DialogDescription>
+          {children}
+        </DialogContent>
+      </Dialog>
+    );
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
@@ -162,24 +184,36 @@ function Picker({
 
 function Choice({
   mobile,
+  plain = false,
   selected,
   onSelect,
   children,
 }: {
   mobile: boolean;
+  plain?: boolean;
   selected: boolean;
   onSelect: () => void;
   children: ReactNode;
 }) {
-  if (mobile) {
+  if (mobile || plain) {
     return (
-      <DrawerClose
-        className="flex min-h-12 w-full items-center justify-between border-t text-left"
-        onClick={onSelect}
-      >
-        {children}
-        {selected && <Check size={18} />}
-      </DrawerClose>
+      mobile ? (
+        <DrawerClose
+          className="flex min-h-12 w-full items-center justify-between border-t text-left"
+          onClick={onSelect}
+        >
+          {children}
+          {selected && <Check size={18} />}
+        </DrawerClose>
+      ) : (
+        <button
+          className="flex min-h-11 w-full items-center justify-between border-t text-left"
+          onClick={onSelect}
+        >
+          {children}
+          {selected && <Check size={18} />}
+        </button>
+      )
     );
   }
   return (

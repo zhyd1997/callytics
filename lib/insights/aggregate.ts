@@ -205,7 +205,8 @@ export function countCancelled(
   bounds: { start: number; end: number },
 ) {
   return bookings.filter(
-    (booking) => booking.status === "cancelled" && inRange(changedAt(booking), bounds),
+    (booking) =>
+      booking.status === "cancelled" && !booking.rescheduledToUid && inRange(changedAt(booking), bounds),
   ).length;
 }
 
@@ -237,7 +238,7 @@ export function buildSeries(options: {
   const currentKeys = unique(currentDates.map((date) => bucketKey(date, options.grain, options.weekStart)));
   const previousKeys = unique(previousDates.map((date) => bucketKey(date, options.grain, options.weekStart)));
 
-  return currentKeys.map((key, index) => {
+  const points: SeriesPoint[] = currentKeys.map((key, index) => {
     const previousKey = previousKeys[index];
     return {
       date: key,
@@ -246,6 +247,15 @@ export function buildSeries(options: {
       previous: previousKey === undefined ? null : (options.previousValues.get(previousKey) ?? 0),
     };
   });
+  for (const key of previousKeys.slice(currentKeys.length)) {
+    points.push({
+      date: key,
+      label: labelFor(key, options.grain),
+      current: null,
+      previous: options.previousValues.get(key) ?? 0,
+    });
+  }
+  return points;
 }
 
 function unique(values: string[]) {

@@ -1,13 +1,6 @@
 import { fetchCalProfile } from "@/lib/dal/calProfile";
 import { CalRequestError } from "@/lib/dal/calProfile";
-import {
-  fetchAverageDuration,
-  fetchEventTrends,
-  fetchEventTypes,
-  fetchInsightsBookings,
-  fetchKpiStats,
-  type InsightsFilterBody,
-} from "@/lib/dal/insights";
+import { fetchEventTypes, fetchInsightsBookings } from "@/lib/dal/insights";
 import {
   averageDurationSeries,
   buildSeries,
@@ -119,6 +112,34 @@ export type InsightsView = {
   timeZones?: TimeZonesView;
 };
 
+function meetingOptions(
+  meetings: readonly InsightsBooking[],
+  zone: string,
+  selectedUid: string | null,
+) {
+  const options = meetings.slice(0, 40).map((booking) => ({
+    uid: booking.uid,
+    label: `${localDate(Date.parse(booking.start), zone)} · ${booking.eventType?.title || booking.eventType?.slug || "Meeting"}`,
+  }));
+  const selected = selectedUid ? meetings.find((booking) => booking.uid === selectedUid) : undefined;
+  if (selected && !options.some((item) => item.uid === selected.uid)) {
+    options.push({
+      uid: selected.uid,
+      label: `${localDate(Date.parse(selected.start), zone)} · ${selected.eventType?.title || selected.eventType?.slug || "Meeting"}`,
+    });
+  }
+  const fallback = meetings.find((booking) =>
+    (booking.attendees ?? []).some((attendee) => attendee.timeZone),
+  );
+  if (fallback && !options.some((item) => item.uid === fallback.uid)) {
+    options.push({
+      uid: fallback.uid,
+      label: `${localDate(Date.parse(fallback.start), zone)} · ${fallback.eventType?.title || fallback.eventType?.slug || "Meeting"}`,
+    });
+  }
+  return options;
+}
+
 function catalogFrom(
   types: Array<{ id: number; title?: string | null; slug?: string | null }>,
   bookings: readonly InsightsBooking[],
@@ -141,22 +162,6 @@ function catalogFrom(
   return catalog;
 }
 
-function insightsBody(range: DateRange, zone: string, field: "createdAt" | "startTime"): InsightsFilterBody {
-  return {
-    scope: "user",
-    timeZone: zone,
-    columnFilters: [
-      {
-        id: field,
-        value: {
-          type: "dr",
-          data: { startDate: range.from, endDate: range.to, preset: "custom" },
-        },
-      },
-    ],
-  };
-}
-
 async function optional<T>(label: string, load: () => Promise<T>): Promise<T | null> {
   try {
     return await load();
@@ -172,7 +177,6 @@ async function optional<T>(label: string, load: () => Promise<T>): Promise<T | n
       });
       return null;
     }
-    if (status === 429) throw error;
     insightsLogger.warn({
       event: "insights.endpoint.failed",
       operation: label,
@@ -223,7 +227,7 @@ function createdSeries(
     cancelled: {
       timeOf: (booking: InsightsBooking) =>
         booking.updatedAt ? Date.parse(booking.updatedAt) : createdAt(booking),
-      include: (booking: InsightsBooking) => booking.status === "cancelled",
+      include: (booking: InsightsBooking) => booking.status === "cancelled" && !booking.rescheduledToUid,
     },
   }[metric];
 
@@ -247,9 +251,6 @@ export async function buildInsights(
   load: {
     bookings: (query: Parameters<typeof fetchInsightsBookings>[1]) => Promise<InsightsBooking[]>;
     eventTypes?: () => Promise<Array<{ id: number; title?: string | null; slug?: string | null }>>;
-    kpi?: (body: InsightsFilterBody) => Promise<Awaited<ReturnType<typeof fetchKpiStats>> | null>;
-    trends?: (body: InsightsFilterBody) => Promise<Awaited<ReturnType<typeof fetchEventTrends>> | null>;
-    duration?: (body: InsightsFilterBody) => Promise<Awaited<ReturnType<typeof fetchAverageDuration>> | null>;
   },
 ): Promise<InsightsView> {
   const zone = profile.timeZone || "UTC";
@@ -260,7 +261,8 @@ export async function buildInsights(
     notices.push("Some filters were invalid and were reset to safe defaults.");
   }
 
-  const eventTypes = load.eventTypes ? ((await optional("event-types.list", load.eventTypes)) ?? []) : [];
+  const loadedEventTypes = load.eventTypes ? await optional("event-types.list", load.eventTypes) : null;
+  const eventTypes = loadedEventTypes ?? [];
   const spanFrom = query.previous?.from ?? query.range.from;
   const spanTo = query.range.to;
   const createdBounds = {
@@ -270,18 +272,16 @@ export async function buildInsights(
   const startQuery = {
     afterStart: new Date(rangeBounds({ from: spanFrom, to: spanTo, preset: "custom" }, zone).start - 1000).toISOString(),
     beforeEnd: new Date(rangeBounds({ from: spanFrom, to: shift(spanTo, 2), preset: "custom" }, zone).end).toISOString(),
-    ...(query.eventTypeId ? { eventTypeId: String(query.eventTypeId) } : {}),
   };
   const updatedQuery = {
     afterUpdatedAt: createdBounds.afterCreatedAt,
     beforeUpdatedAt: createdBounds.beforeCreatedAt,
-    ...(query.eventTypeId ? { eventTypeId: String(query.eventTypeId) } : {}),
   };
 
   const bookingQueries =
     query.tab === "trends"
       ? [
-          { ...createdBounds, ...(query.eventTypeId ? { eventTypeId: String(query.eventTypeId) } : {}) },
+          createdBounds,
           startQuery,
           updatedQuery,
         ]
@@ -289,7 +289,6 @@ export async function buildInsights(
           {
             afterStart: new Date(rangeBounds(query.range, zone).start - 1000).toISOString(),
             beforeEnd: new Date(rangeBounds({ ...query.range, to: shift(query.range.to, 2) }, zone).end).toISOString(),
-            ...(query.eventTypeId ? { eventTypeId: String(query.eventTypeId) } : {}),
           },
         ];
 
@@ -298,16 +297,21 @@ export async function buildInsights(
   ).flat();
   const merged = new Map<string, InsightsBooking>();
   for (const booking of raw) merged.set(booking.uid, booking);
-  const bookings = filterBookings([...merged.values()], query.eventTypeId);
-  const catalog = catalogFrom(eventTypes, bookings);
+  const unfiltered = filterBookings([...merged.values()], null);
+  const bookings = filterBookings(unfiltered, query.eventTypeId);
+  const catalog = catalogFrom(eventTypes, unfiltered);
   const eventTypeOptions = [...catalog.entries()]
     .map(([id, name]) => ({ id, name }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const unavailableEventType =
-    query.eventTypeId !== null && !catalog.has(query.eventTypeId);
+    loadedEventTypes !== null &&
+    query.eventTypeId !== null &&
+    !loadedEventTypes.some((type) => type.id === query.eventTypeId);
 
   if (unavailableEventType) {
-    notices.push("The selected event type is unavailable. Showing all remaining matching bookings.");
+    notices.push("The selected event type is unavailable.");
+  } else if (query.eventTypeId !== null && bookings.length === 0) {
+    notices.push("No bookings match the selected event type.");
   }
 
   const view: InsightsView = {
@@ -360,10 +364,6 @@ export async function buildInsights(
       previousBounds ? countCancelled(bookings, previousBounds) : null,
     );
 
-    if (load.kpi && query.eventTypeId === null) {
-      await load.kpi(insightsBody(query.range, zone, "createdAt"));
-    }
-
     view.trends = {
       created,
       completed,
@@ -387,9 +387,6 @@ export async function buildInsights(
       source,
     };
 
-    if (load.trends && query.eventTypeId === null) {
-      await load.trends(insightsBody(query.range, zone, "createdAt"));
-    }
   }
 
   if (query.tab === "patterns") {
@@ -398,9 +395,6 @@ export async function buildInsights(
     const heat = heatmap(meetings, zone);
     const durationSeries = averageDurationSeries(meetings, query.range, zone, query.grain, profile.weekStart);
     const durationSource: PatternsView["durationSource"] = "bookings";
-    if (load.duration && query.eventTypeId === null) {
-      await load.duration(insightsBody(query.range, zone, "startTime"));
-    }
     view.patterns = {
       scheduledMinutes: totals.totalMinutes,
       meetings: totals.count,
@@ -433,10 +427,7 @@ export async function buildInsights(
         timeFormat: profile.timeFormat,
         meetingUid: query.meetingUid,
       }),
-      meetings: meetings.slice(0, 40).map((booking) => ({
-        uid: booking.uid,
-        label: `${localDate(Date.parse(booking.start), zone)} · ${booking.eventType?.title || booking.eventType?.slug || "Meeting"}`,
-      })),
+      meetings: meetingOptions(meetings, zone, query.meetingUid),
     };
     if (zones.missing || zones.invalid) {
       notices.push(
@@ -458,9 +449,6 @@ export async function loadInsights(
   return buildInsights(profile, params, now, {
     bookings: (query) => fetchInsightsBookings(token, query, fetchImpl),
     eventTypes: () => fetchEventTypes(token, fetchImpl),
-    kpi: (body) => optional("insights.kpi", () => fetchKpiStats(token, body, fetchImpl)),
-    trends: (body) => optional("insights.trends", () => fetchEventTrends(token, body, fetchImpl)),
-    duration: (body) => optional("insights.duration", () => fetchAverageDuration(token, body, fetchImpl)),
   });
 }
 

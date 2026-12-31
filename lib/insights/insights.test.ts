@@ -5,6 +5,7 @@ import { CalRequestError } from "@/lib/dal/calProfile";
 import { ErrorCode } from "@/lib/errors";
 import {
   averageDurationSeries,
+  buildSeries,
   compareCounts,
   countCancelled,
   countCreated,
@@ -44,6 +45,8 @@ test("query defaults, invalid params and previous periods stay consistent", () =
   assert.equal(defaults.range.to, "2027-01-01");
   const invalid = resolveInsightsQuery({ tab: "nope", from: "2026-13-01", eventTypeId: "x" }, today);
   assert.ok(invalid.invalid.includes("tab"));
+  assert.equal(resolveRange({ range: "custom", from: "2026-02-30", to: "2026-02-30" }, today).range.preset, "30d");
+  assert.equal(resolveRange({ range: "custom", from: "2024-02-29", to: "2024-02-29" }, today).range.from, "2024-02-29");
   assert.equal(resolveRange({ range: "last-month" }, today).range.from, "2026-12-01");
   assert.deepEqual(previousRange({ from: "2026-12-01", to: "2026-12-31", preset: "last-month" }), {
     from: "2026-11-01",
@@ -78,6 +81,35 @@ test("created uses creation time and cancelled uses change time", () => {
   ];
   assert.equal(countCreated(items, bounds), 1);
   assert.equal(countCancelled(items, bounds), 1);
+  assert.equal(
+    countCancelled(
+      [
+        booking({
+          uid: "moved",
+          status: "cancelled",
+          rescheduledToUid: "next",
+          updatedAt: "2026-12-18T02:00:00.000Z",
+        }),
+      ],
+      bounds,
+    ),
+    0,
+  );
+});
+
+test("comparison series keep unmatched previous buckets", () => {
+  const series = buildSeries({
+    current: { from: "2027-02-01", to: "2027-02-28", preset: "custom" },
+    previous: { from: "2027-01-01", to: "2027-01-31", preset: "custom" },
+    grain: "daily",
+    weekStart: 1,
+    zone: "UTC",
+    currentValues: new Map(),
+    previousValues: new Map([["2027-01-31", 2]]),
+  });
+  assert.equal(series.length, 31);
+  assert.equal(series.at(-1)?.current, null);
+  assert.equal(series.at(-1)?.previous, 2);
 });
 
 test("heatmap, duration ranking and guest zones stay internally consistent", () => {
