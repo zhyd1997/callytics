@@ -54,6 +54,7 @@ export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: 
       <DashboardHeader data={data} demo={demo} name={data.name} avatar={data.avatar} />
       <main className={s.layout} aria-busy={pending}>
         <Week
+          demo={demo}
           key={"week-" + data.week}
           data={data}
           select={(date) => select("week", date ?? (demo ? data.today : undefined))}

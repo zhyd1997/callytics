@@ -171,5 +171,13 @@ export async function demoInsights(params: PageQuery) {
         return true;
       }),
     eventTypes: async () => types,
+    schedule: async () => ({
+      id: 1, ownerId: profile.id, name: "Working hours", timeZone: profile.timeZone,
+      availability: [{
+        days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        startTime: "09:00", endTime: "18:00",
+      }],
+      isDefault: true, overrides: [],
+    }),
   });
 }

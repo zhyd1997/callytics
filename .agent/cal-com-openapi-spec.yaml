@@ -1,86 +1,560 @@
-# OpenAPI excerpt for Overview and Insights, limited to consumed fields.
-# https://cal.com/docs/api-reference/v2/bookings/get-all-bookings
-# https://cal.com/docs/api-reference/v2/me/get-my-profile
-# https://cal.com/docs/api-reference/v2/event-types/list-event-types
-# https://cal.com/docs/api-reference/v2/insights/get-booking-kpi-stats
-# Legacy summary and /api/cal/bookings use 2024-08-13 with take/skip.
-"/v2/me":
-  get:
-    summary: Read the connected profile (PROFILE_READ)
-    parameters:
-      - { name: Authorization, in: header, required: true, schema: { type: string } }
-    responses:
-      "200":
-        description: Account and local display preferences
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [status, data]
-              properties:
-                status: { type: string, enum: [success, error] }
-                data:
-                  type: object
-                  properties:
-                    id: { type: integer }
-                    name: { type: string, nullable: true }
-                    username: { type: string, nullable: true }
-                    email: { type: string, format: email }
-                    avatarUrl: { type: string, nullable: true }
-                    timeZone: { type: string }
-                    timeFormat: { type: integer, enum: [12, 24] }
-                    weekStart: { type: string }
-"/v2/bookings":
-  get:
-    summary: List bookings (BOOKING_READ)
-    parameters:
-      - { name: Authorization, in: header, required: true, schema: { type: string } }
+# Consumed fields only. Source: https://cal.com/docs/api-reference/v2/openapi.json
+# Legacy /api/cal/bookings retains the separate 2024-08-13 offset contract.
+openapi: 3.0.3
+info: {title: Callytics consumed Cal.com API subset, version: 1.0.0}
+servers:
+- {url: 'https://api.cal.com'}
+security:
+- bearerAuth: []
+paths:
+  /v2/me:
+    get:
+      summary: Current profile
+      x-cal-scope: PROFILE_READ
+      responses:
+        '200':
+          description: Validated success payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - success
+                  data:
+                    type: object
+                    properties:
+                      id: {type: integer}
+                      name: {type: string, nullable: true}
+                      username: {type: string, nullable: true}
+                      email: {type: string, format: email}
+                      avatarUrl: {type: string, nullable: true}
+                      timeZone: {type: string}
+                      timeFormat:
+                        type: integer
+                        enum:
+                        - 12
+                        - 24
+                      weekStart: {type: string}
+                      defaultScheduleId: {type: integer, nullable: true}
+  /v2/bookings:
+    get:
+      summary: Cursor pages
+      x-cal-scope: BOOKING_READ
+      parameters:
       - name: cal-api-version
         in: header
         required: true
-        schema: { type: string, enum: ["2026-05-01"] }
+        schema:
+          type: string
+          enum:
+          - '2026-05-01'
       - name: status
         in: query
-        schema: { type: string, enum: [upcoming, recurring, past, cancelled, unconfirmed] }
-      - { name: afterStart, in: query, schema: { type: string, format: date-time } }
-      - { name: beforeEnd, in: query, schema: { type: string, format: date-time } }
-      - { name: cursor, in: query, schema: { type: string }, description: Omit on the first request }
-      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
-    responses:
-      "200":
-        description: Cursor page on success. Reject error envelopes before aggregation.
+        schema:
+          type: string
+          enum:
+          - upcoming
+          - recurring
+          - past
+          - cancelled
+          - unconfirmed
+      - name: afterStart
+        in: query
+        schema: {type: string, format: date-time}
+      - name: beforeEnd
+        in: query
+        schema: {type: string, format: date-time}
+      - name: cursor
+        in: query
+        schema: {type: string}
+        description: Omit on the first request
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+      - name: afterCreatedAt
+        in: query
+        schema: {type: string, format: date-time}
+      - name: beforeCreatedAt
+        in: query
+        schema: {type: string, format: date-time}
+      - name: afterUpdatedAt
+        in: query
+        schema: {type: string, format: date-time}
+      - name: beforeUpdatedAt
+        in: query
+        schema: {type: string, format: date-time}
+      - name: eventTypeId
+        in: query
+        schema: {type: string}
+      responses:
+        '200':
+          description: Validated success payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - data
+                - pagination
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - success
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - uid
+                      - start
+                      - end
+                      - status
+                      properties:
+                        uid: {type: string}
+                        status: {type: string, example: accepted}
+                        start: {type: string, format: date-time}
+                        end: {type: string, format: date-time}
+                        duration: {type: number}
+                        title: {type: string}
+                        eventTypeId: {type: integer, nullable: true}
+                        eventType: {type: object, nullable: true}
+                        rescheduledToUid: {type: string, nullable: true}
+                        location: {type: string, nullable: true}
+                        meetingUrl: {type: string, nullable: true}
+                        hosts:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              email: {type: string, nullable: true}
+                              timeZone: {type: string, nullable: true}
+                              absent: {type: boolean, nullable: true}
+                          nullable: true
+                        createdAt: {type: string, format: date-time}
+                        updatedAt: {type: string, format: date-time}
+                        rescheduledFromUid: {type: string, nullable: true}
+                        attendees:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              email: {type: string, nullable: true}
+                              timeZone: {type: string, nullable: true}
+                              absent: {type: boolean, nullable: true}
+                          nullable: true
+                        absentHost: {type: boolean, nullable: true}
+                  pagination:
+                    type: object
+                    required:
+                    - hasMore
+                    properties:
+                      hasMore: {type: boolean}
+                      nextCursor: {type: string, nullable: true}
+  /v2/bookings/{bookingUid}:
+    get:
+      summary: Meeting detail or recurring occurrences
+      x-cal-scope: BOOKING_READ
+      parameters:
+      - name: cal-api-version
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - '2026-02-25'
+      - name: bookingUid
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: Validated success payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - success
+                  data:
+                    oneOf:
+                    - {$ref: '#/components/schemas/Occurrence'}
+                    - type: array
+                      items: {$ref: '#/components/schemas/Occurrence'}
+  /v2/event-types:
+    get:
+      summary: Event type catalog
+      x-cal-scope: EVENT_TYPE_READ
+      parameters:
+      - name: cal-api-version
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - '2026-06-12'
+      responses:
+        '200':
+          description: Validated success payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - success
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - id
+                      properties:
+                        id: {type: integer}
+                        title: {type: string}
+                        slug: {type: string}
+                        hidden: {type: boolean}
+  /v2/schedules:
+    get:
+      summary: Find default schedule
+      x-cal-scope: SCHEDULE_READ
+      parameters:
+      - name: cal-api-version
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - '2024-06-11'
+      responses:
+        '200':
+          description: Validated success payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - success
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Schedule'}
+  /v2/schedules/{scheduleId}:
+    get:
+      summary: Read profile default schedule
+      x-cal-scope: SCHEDULE_READ
+      parameters:
+      - name: cal-api-version
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - '2024-06-11'
+      - name: scheduleId
+        in: path
+        required: true
+        schema: {type: integer}
+      responses:
+        '200':
+          description: Validated success payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - success
+                  data: {$ref: '#/components/schemas/Schedule'}
+  /v2/insights/bookings/kpi-stats:
+    post:
+      summary: kpi-stats
+      x-cal-scope: INSIGHTS_READ
+      requestBody:
+        required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [status, data, pagination]
-              properties:
-                status: { type: string, enum: [success] }
-                data:
-                  type: array
-                  items:
+            schema: {$ref: '#/components/schemas/InsightsQuery'}
+      responses:
+        '200':
+          description: Validated success payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - success
+                  data:
                     type: object
-                    required: [uid, start, end, status]
+                    required:
+                    - empty
+                    - created
+                    - completed
+                    - rescheduled
+                    - cancelled
                     properties:
-                      uid: { type: string }
-                      status: { type: string, example: accepted }
-                      start: { type: string, format: date-time }
-                      end: { type: string, format: date-time }
-                      duration: { type: number }
-                      title: { type: string }
-                      eventTypeId: { type: integer, nullable: true }
-                      eventType: { type: object, nullable: true }
-                      rescheduledToUid: { type: string, nullable: true }
-                      location: { type: string, nullable: true }
-                      meetingUrl: { type: string, nullable: true }
-                      hosts: { type: array, items: { type: object } }
-                      createdAt: { type: string, format: date-time }
-                      updatedAt: { type: string, format: date-time }
-                      rescheduledFromUid: { type: string, nullable: true }
-                      attendees: { type: array, items: { type: object } }
-                pagination:
-                  type: object
-                  required: [hasMore]
-                  properties:
-                    hasMore: { type: boolean }
-                    nextCursor: { type: string, nullable: true }
+                      empty: {type: boolean}
+                      created: {$ref: '#/components/schemas/Metric'}
+                      scheduled: {$ref: '#/components/schemas/Metric'}
+                      completed: {$ref: '#/components/schemas/Metric'}
+                      rescheduled: {$ref: '#/components/schemas/Metric'}
+                      cancelled: {$ref: '#/components/schemas/Metric'}
+                      no_show: {$ref: '#/components/schemas/Metric'}
+                      no_show_guest: {$ref: '#/components/schemas/Metric'}
+                      rating: {$ref: '#/components/schemas/Metric'}
+                      csat: {$ref: '#/components/schemas/Metric'}
+                      previousRange:
+                        type: object
+                        required:
+                        - startDate
+                        - endDate
+                        properties:
+                          startDate: {type: string}
+                          endDate: {type: string}
+  /v2/insights/bookings/event-trends:
+    post:
+      summary: event-trends
+      x-cal-scope: INSIGHTS_READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InsightsQuery'}
+      responses:
+        '200':
+          description: Validated success payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - success
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - formattedDateFull
+                      - Created
+                      - Completed
+                      - Rescheduled
+                      - Cancelled
+                      properties:
+                        formattedDateFull: {type: string}
+                        isToday: {type: boolean}
+                        Month: {type: string}
+                        Created: {type: integer}
+                        Completed: {type: integer}
+                        Rescheduled: {type: integer}
+                        Cancelled: {type: integer}
+                        No-Show (Host): {type: integer}
+                        No-Show (Guest): {type: integer}
+  /v2/insights/bookings/average-duration:
+    post:
+      summary: average-duration
+      x-cal-scope: INSIGHTS_READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InsightsQuery'}
+      responses:
+        '200':
+          description: Validated success payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - success
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - Date
+                      - formattedDateFull
+                      - Average
+                      properties:
+                        Date: {type: string}
+                        formattedDateFull: {type: string}
+                        isToday: {type: boolean}
+                        Average: {type: number}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer}
+  schemas:
+    Occurrence:
+      type: object
+      required:
+      - uid
+      - status
+      - start
+      - end
+      - hosts
+      properties:
+        uid: {type: string}
+        status: {type: string}
+        start: {type: string, format: date-time}
+        end: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time, nullable: true}
+        hosts:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            properties:
+              id: {type: integer}
+        attendees:
+          type: array
+          items: {type: object}
+    Schedule:
+      type: object
+      required:
+      - id
+      - ownerId
+      - name
+      - timeZone
+      - isDefault
+      - availability
+      - overrides
+      properties:
+        id: {type: integer}
+        ownerId: {type: integer}
+        name: {type: string}
+        timeZone: {type: string}
+        isDefault: {type: boolean}
+        availability:
+          type: array
+          items:
+            type: object
+            required:
+            - days
+            - startTime
+            - endTime
+            properties:
+              days:
+                type: array
+                items: {type: string}
+              startTime: {type: string}
+              endTime: {type: string}
+        overrides:
+          type: array
+          items:
+            type: object
+            required:
+            - date
+            - startTime
+            - endTime
+            properties:
+              date: {type: string, format: date}
+              startTime: {type: string}
+              endTime: {type: string}
+    InsightsQuery:
+      type: object
+      required:
+      - scope
+      - timeZone
+      - columnFilters
+      properties:
+        scope:
+          type: string
+          enum:
+          - user
+        timeZone: {type: string}
+        selectedTeamId: {type: integer}
+        columnFilters:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - value
+            properties:
+              id:
+                type: string
+                enum:
+                - createdAt
+                - startTime
+              value:
+                type: object
+                required:
+                - type
+                - data
+                properties:
+                  type:
+                    type: string
+                    enum:
+                    - dr
+                  data:
+                    type: object
+                    required:
+                    - startDate
+                    - endDate
+                    - preset
+                    properties:
+                      startDate: {type: string, format: date}
+                      endDate: {type: string, format: date}
+                      preset:
+                        type: string
+                        enum:
+                        - custom
+    Metric:
+      type: object
+      required:
+      - count
+      - deltaPrevious
+      properties:
+        count: {type: number}
+        deltaPrevious: {type: number}
