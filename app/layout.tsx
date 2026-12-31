@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import type { ReactNode } from "react"
 import { Analytics } from "@vercel/analytics/next"
-import { Fraunces, IBM_Plex_Mono, Manrope } from "next/font/google"
+import { Fraunces, Manrope } from "next/font/google"
 
 import { AppShell } from "@/components/AppHeader"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -17,12 +17,6 @@ const manrope = Manrope({
 const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
-})
-
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
 })
 
 export const viewport: Viewport = {
@@ -54,7 +48,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
-        className={`${manrope.variable} ${fraunces.variable} ${plexMono.variable} antialiased`}
+        className={`${manrope.variable} ${fraunces.variable} antialiased`}
       >
         <ThemeProvider
           attribute="class"
