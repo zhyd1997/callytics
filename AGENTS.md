@@ -25,14 +25,13 @@
 - `lib/dal/bookingDetail.ts`: on-demand booking detail with host ownership checks
 - `lib/dal/schedules.ts`: default schedule lookup for utilization
 - `app/dashboard/booking-detail.ts`: authenticated server action for meeting detail
-- `modules/dashboard/App.tsx`: legacy analytics workspace retained for unused dashboard widgets
 - `app/demo/fixture.ts`: demo-only timeline and example week
 - `app/page.tsx`: static landing entry with route-scoped Inter
 - `app/dashboard/page.tsx`: authenticated server entry point for Overview and Insights
 - `app/dashboard/loading.tsx`: route-level loading fallback for the dashboard
 - `app/dashboard/error.tsx`: client-side error boundary for the dashboard route
 - `app/api/cal/bookings/route.ts`: proxy to Cal.com bookings endpoint enforcing DTO validation and auth pre-checks
-- `app/globals.css`: warm paper and charcoal tokens shared by legal pages, overlays, and leftover surfaces
+- `app/globals.css`: warm paper and charcoal tokens shared by legal pages and overlays
 - `public/`: static assets (favicon, etc.) served as-is by Next.js
 - `eslint.config.mjs`: workspace lint rules; lint runs with `pnpm lint`
 - `app/api/cal/oauth/callback/route.ts`: forwards the Cal.com OAuth callback to Better Auth ([docs](https://cal.com/docs/api-reference/v2/oauth))
@@ -44,7 +43,7 @@
 - `lib/logger/server.ts`: server-only structured logger with child context and request correlation
 - `lib/logger/config.ts`: log levels, allowlisted fields and production JSON vs local pretty output
 - `lib/errors.ts`: stable Cal.com and OAuth error codes independent of the logger
-- `app/(marketing)/waitlist/actions.ts`: server action for waitlist joins used by landing UI
+- `app/(marketing)/waitlist/actions.ts`: preserved waitlist server action; the current landing page does not call it
 - `app/(dashboard)/bookings/actions.ts`: server-only dashboard loader for one verified session and token per load
 
 ## Local Development
