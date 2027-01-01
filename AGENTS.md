@@ -34,6 +34,7 @@
 - `app/dashboard/page.tsx`: authenticated server entry point for Overview and Insights
 - `app/dashboard/sections.tsx`: async Server Components that stream profile, Overview, and Insights sections
 - `lib/auth/dashboard-access.ts`: request-scoped session and token helpers shared by streamed dashboard sections
+- `lib/auth/dashboard-request.ts`: shared dashboard request ID, clock, and AsyncLocalStorage wrapper
 - `lib/dashboard/load.ts`: cached Overview, Insights, profile, and filter loaders for component-level streaming
 - `modules/dashboard/DashboardChrome.tsx`: dashboard shell that stays interactive while independent sections load
 - `app/dashboard/loading.tsx`: route-level loading fallback for the dashboard
@@ -52,7 +53,8 @@
 - `lib/logger/config.ts`: log levels, allowlisted fields and production JSON vs local pretty output
 - `lib/errors.ts`: stable Cal.com and OAuth error codes independent of the logger
 - `app/(marketing)/waitlist/actions.ts`: preserved waitlist server action; the current landing page does not call it
-- `app/(dashboard)/bookings/actions.ts`: server-only dashboard loader for one verified session and token per load
+- `lib/dto/insights/filters.ts`: client-safe Insights filter model, including historical event-type catalog assembly
+- `lib/dto/insights/optional.ts`: shared optional Cal.com Insights endpoint logging
 
 ## Local Development
 - Install deps with `pnpm install` (Node 18.18+ recommended for Next 16)

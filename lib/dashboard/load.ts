@@ -1,7 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { getDashboardToken, withDashboardRequest } from "@/lib/auth/dashboard-access";
+import {
+  getDashboardNow,
+  getDashboardToken,
+  withDashboardRequest,
+} from "@/lib/auth/dashboard-access";
 import { fetchCalProfile, CalRequestError } from "@/lib/dal/calProfile";
 import { CalBookingsApiError } from "@/lib/dal/calBookings";
 import { fetchBookingRange } from "@/lib/dal/overview";
@@ -15,50 +19,21 @@ import {
 import { fetchDefaultSchedule } from "@/lib/dal/schedules";
 import { classifyDashboardLoadError, shouldLogDashboardFailure } from "@/lib/dashboard-errors";
 import { buildInsights } from "@/lib/dto/insights/build";
+import { insightsFilterModel } from "@/lib/dto/insights/filters";
+import { logOptional } from "@/lib/dto/insights/optional";
 import { buildOverview } from "@/lib/dto/overviewBuild";
-import { rangeLabel, resolveInsightsQuery } from "@/lib/insights/range";
 import { createLogger, errorClassName } from "@/lib/logger/server";
-import { localDate } from "@/modules/dashboard/overview/model";
-import type { EventTypeOption, InsightsFilterModel, InsightsLoaders } from "@/lib/dto/insights/types";
+import type { InsightsLoaders } from "@/lib/dto/insights/types";
 import type { PageQuery } from "@/modules/dashboard/overview/model";
 import { pageQueryKey, parsePageQueryKey } from "./query";
 
 const dashboardLogger = createLogger({ module: "dashboard" });
-const insightsLogger = createLogger({ module: "insights", provider: "calcom" });
 
 export type DashboardLoadFailure = {
   kind: "error";
   reconnect: boolean;
   limited: boolean;
 };
-
-function logOptional<A extends unknown[], T>(label: string, load: (...args: A) => Promise<T>) {
-  return async (...args: A) => {
-    try {
-      return await load(...args);
-    } catch (error) {
-      const status = error instanceof CalRequestError ? error.status : undefined;
-      if (status === 401 || status === 403 || status === 404) {
-        insightsLogger.warn({
-          event: "insights.endpoint.unavailable",
-          operation: label,
-          endpoint: label.split(".")[0],
-          status,
-          reason: "permission-or-missing",
-        });
-      } else {
-        insightsLogger.warn({
-          event: "insights.endpoint.failed",
-          operation: label,
-          endpoint: label.split(".")[0],
-          ...(typeof status === "number" && { status }),
-          reason: "fallback",
-        });
-      }
-      throw error;
-    }
-  };
-}
 
 async function withDashboardLoad<T>(operation: "overview" | "insights" | "profile", load: () => Promise<T>) {
   const started = Date.now();
@@ -107,7 +82,7 @@ const loadDashboardOverviewByKey = cache(async (key: string) =>
     withDashboardLoad("overview", async () => {
       const token = await getDashboardToken();
       const profile = await loadDashboardProfile();
-      return buildOverview(profile, parsePageQueryKey(key), Date.now(), (query) =>
+      return buildOverview(profile, parsePageQueryKey(key), getDashboardNow(), (query) =>
         fetchBookingRange(token, query),
       );
     }),
@@ -132,7 +107,7 @@ const loadDashboardInsightsByKey = cache(async (key: string) =>
         duration: logOptional("insights.duration", (body) => fetchAverageDuration(token, body)),
         schedule: logOptional("schedules.default", () => fetchDefaultSchedule(token, profile)),
       };
-      return buildInsights(profile, params, Date.now(), load);
+      return buildInsights(profile, params, getDashboardNow(), load);
     }),
   ),
 );
@@ -153,35 +128,22 @@ const loadDashboardInsightsFiltersByKey = cache(async (key: string) =>
     withDashboardLoad("insights", async () => {
       const profile = await loadDashboardProfile();
       const params = parsePageQueryKey(key);
-      const now = Date.now();
-      const zone = profile.timeZone || "UTC";
-      const today = localDate(now, zone);
-      const query = resolveInsightsQuery(params, today);
-      let eventTypes: EventTypeOption[] = [];
+      const now = getDashboardNow();
       try {
         const types = await loadDashboardEventTypes();
-        eventTypes = types
-          .map((type) => ({
-            id: type.id,
-            name: type.title?.trim() || type.slug?.replace(/[-_]/g, " ") || `Event type ${type.id}`,
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name));
+        return insightsFilterModel(profile, params, now, types);
       } catch {
         const insights = await loadDashboardInsights(params);
-        if (insights.kind === "ok") eventTypes = insights.data.eventTypes;
+        if (insights.kind === "ok") {
+          return {
+            range: insights.data.range,
+            rangeLabel: insights.data.rangeLabel,
+            eventTypeId: insights.data.eventTypeId,
+            eventTypes: insights.data.eventTypes,
+          };
+        }
+        return insightsFilterModel(profile, params, now, null);
       }
-      if (query.eventTypeId !== null && !eventTypes.some((type) => type.id === query.eventTypeId)) {
-        eventTypes = [
-          ...eventTypes,
-          { id: query.eventTypeId, name: `Event type ${query.eventTypeId}` },
-        ].sort((a, b) => a.name.localeCompare(b.name));
-      }
-      return {
-        range: query.range,
-        rangeLabel: rangeLabel(query.range),
-        eventTypeId: query.eventTypeId,
-        eventTypes,
-      } satisfies InsightsFilterModel;
     }),
   ),
 );
