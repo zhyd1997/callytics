@@ -25,7 +25,11 @@
 - `lib/dal/bookingDetail.ts`: on-demand booking detail with host ownership checks
 - `lib/dal/schedules.ts`: default schedule lookup for utilization
 - `app/dashboard/booking-detail.ts`: authenticated server action for meeting detail
+- `app/demo/page.tsx`: statically prerendered demo entry; URL filters are applied in the browser
+- `app/demo/DemoApp.tsx`: client demo shell that reads search params and rebuilds fixture views
 - `app/demo/fixture.ts`: demo-only timeline and example week
+- `lib/dto/overviewBuild.ts`: client-safe overview assembly shared by dashboard loaders and the demo
+- `lib/dto/insightsBuild.ts`: client-safe insights assembly shared by dashboard loaders and the demo
 - `app/page.tsx`: static landing entry with route-scoped Inter
 - `app/dashboard/page.tsx`: authenticated server entry point for Overview and Insights
 - `app/dashboard/loading.tsx`: route-level loading fallback for the dashboard

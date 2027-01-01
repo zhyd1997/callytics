@@ -141,3 +141,15 @@
     scroll-behavior: auto;
   }
 }
+
+[data-demo-pending-shell] {
+  display: none;
+}
+
+html[data-demo-pending] [data-demo-fallback] {
+  display: none;
+}
+
+html[data-demo-pending] [data-demo-pending-shell] {
+  display: block;
+}
