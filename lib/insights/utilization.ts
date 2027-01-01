@@ -1,6 +1,12 @@
 import dayjs from "dayjs";
-import type { Schedule } from "@/lib/dal/schedules";
 import type { InsightsBooking } from "@/lib/schemas/insights";
+
+export type ScheduleHours = {
+  name: string;
+  timeZone: string;
+  availability: ReadonlyArray<{ days: readonly string[]; startTime: string; endTime: string }>;
+  overrides: ReadonlyArray<{ date: string; startTime: string; endTime: string }>;
+};
 import { eachDate, localDate, rangeBounds, shift, type DateRange } from "./range";
 import { isEligibleMeeting, validZone } from "./aggregate";
 
@@ -18,7 +24,7 @@ function union(spans: Span[]) {
 }
 
 export function utilization(
-  schedule: Schedule, bookings: InsightsBooking[], range: DateRange, zone: string,
+  schedule: ScheduleHours, bookings: InsightsBooking[], range: DateRange, zone: string,
 ) {
   const tz = schedule.timeZone;
   if (!validZone(tz)) return null;

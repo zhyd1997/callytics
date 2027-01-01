@@ -1,4 +1,3 @@
-import type { z } from "zod";
 import { fetchBookingPages } from "./bookingPages";
 import {
   CAL_EVENT_TYPES_ENDPOINT,
@@ -20,6 +19,7 @@ import {
   type EventTrendPoint,
   type EventTypeRecord,
   type InsightsBooking,
+  type InsightsFilterBody,
   type InsightsQuery,
   type KpiStats,
 } from "@/lib/schemas/insights";
@@ -116,7 +116,7 @@ async function postCalJson(
   }
 }
 
-export type InsightsFilterBody = z.infer<typeof insightsRequestBody>;
+export type { InsightsFilterBody } from "@/lib/schemas/insights";
 
 export async function fetchKpiStats(token: string, body: InsightsFilterBody, fetchImpl = fetch) {
   const result = kpiStatsPayload.safeParse(

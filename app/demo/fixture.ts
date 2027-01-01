@@ -1,4 +1,4 @@
-import { buildOverview } from "@/lib/dto/overview";
+import { assembleOverview } from "@/lib/dto/overviewBuild";
 import type { Booking } from "@/lib/schemas/overview";
 import { shift, type PageQuery } from "@/modules/dashboard/overview/model";
 
@@ -53,4 +53,4 @@ const sample = [
 ];
 
 export const demoOverview = (params: PageQuery) =>
-  buildOverview(profile, { week, ...params }, now, async () => sample);
+  assembleOverview(profile, { week, ...params }, now, sample, sample);

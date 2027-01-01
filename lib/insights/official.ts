@@ -1,6 +1,10 @@
 import { z } from "zod";
-import type { InsightsFilterBody } from "@/lib/dal/insights";
-import type { AverageDurationPoint, EventTrendPoint, KpiStats } from "@/lib/schemas/insights";
+import type {
+  AverageDurationPoint,
+  EventTrendPoint,
+  InsightsFilterBody,
+  KpiStats,
+} from "@/lib/schemas/insights";
 import { startOfWeek } from "@/modules/dashboard/overview/model";
 import { buildSeries, compareCounts } from "./aggregate";
 import { eachDate, type DateRange } from "./range";

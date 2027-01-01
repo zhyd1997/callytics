@@ -1,5 +1,5 @@
-import { buildInsights } from "@/lib/dto/insights";
-import type { InsightsBooking } from "@/lib/schemas/insights";
+import { buildInsightsSync } from "@/lib/dto/insightsBuild";
+import type { InsightsBooking, InsightsQuery } from "@/lib/schemas/insights";
 import { shift, type PageQuery } from "@/modules/dashboard/overview/model";
 import { demoName } from "./fixture";
 
@@ -154,30 +154,37 @@ function buildSample(): InsightsBooking[] {
 
 const sample = buildSample();
 
-export async function demoInsights(params: PageQuery) {
-  return buildInsights(profile, params, now, {
-    bookings: async (query) =>
-      sample.filter((item) => {
-        if (query.eventTypeId && String(item.eventTypeId) !== query.eventTypeId) return false;
-        const start = Date.parse(item.start);
-        const created = item.createdAt ? Date.parse(item.createdAt) : start;
-        const updated = item.updatedAt ? Date.parse(item.updatedAt) : created;
-        if (query.afterCreatedAt && created < Date.parse(query.afterCreatedAt)) return false;
-        if (query.beforeCreatedAt && created >= Date.parse(query.beforeCreatedAt)) return false;
-        if (query.afterStart && start < Date.parse(query.afterStart)) return false;
-        if (query.beforeEnd && Date.parse(item.end) > Date.parse(query.beforeEnd)) return false;
-        if (query.afterUpdatedAt && updated < Date.parse(query.afterUpdatedAt)) return false;
-        if (query.beforeUpdatedAt && updated >= Date.parse(query.beforeUpdatedAt)) return false;
-        return true;
-      }),
-    eventTypes: async () => types,
-    schedule: async () => ({
-      id: 1, ownerId: profile.id, name: "Working hours", timeZone: profile.timeZone,
-      availability: [{
-        days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-        startTime: "09:00", endTime: "18:00",
-      }],
-      isDefault: true, overrides: [],
-    }),
+function filterSample(query: InsightsQuery) {
+  return sample.filter((item) => {
+    if (query.eventTypeId && String(item.eventTypeId) !== query.eventTypeId) return false;
+    const start = Date.parse(item.start);
+    const created = item.createdAt ? Date.parse(item.createdAt) : start;
+    const updated = item.updatedAt ? Date.parse(item.updatedAt) : created;
+    if (query.afterCreatedAt && created < Date.parse(query.afterCreatedAt)) return false;
+    if (query.beforeCreatedAt && created >= Date.parse(query.beforeCreatedAt)) return false;
+    if (query.afterStart && start < Date.parse(query.afterStart)) return false;
+    if (query.beforeEnd && Date.parse(item.end) > Date.parse(query.beforeEnd)) return false;
+    if (query.afterUpdatedAt && updated < Date.parse(query.afterUpdatedAt)) return false;
+    if (query.beforeUpdatedAt && updated >= Date.parse(query.beforeUpdatedAt)) return false;
+    return true;
+  });
+}
+
+const schedule = {
+  name: "Working hours",
+  timeZone: profile.timeZone,
+  availability: [{
+    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    startTime: "09:00",
+    endTime: "18:00",
+  }],
+  overrides: [],
+};
+
+export function demoInsights(params: PageQuery) {
+  return buildInsightsSync(profile, params, now, {
+    bookings: filterSample,
+    eventTypes: () => types,
+    schedule: () => schedule,
   });
 }
