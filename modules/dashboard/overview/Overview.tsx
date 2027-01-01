@@ -46,7 +46,7 @@ export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: 
   const snapshot = useRef<{ now: number; receivedAt: number } | null>(null);
 
   const select = (key: "week" | "day", date?: string) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(demo ? window.location.search : params);
     if (date) next.set(key, date);
     else next.delete(key);
     const href = hrefWithQuery(pathname, next);
