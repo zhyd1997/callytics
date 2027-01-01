@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   Calendar,
@@ -32,6 +32,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SITE_CONFIG } from "@/constants/site";
 import { signOut } from "@/lib/auth/sign-out";
+import { writeHistoryUrl } from "@/modules/dashboard/history";
 import { clock, dateLabel, duration, weekLabel, type Overview } from "./model";
 import s from "./overview.module.css";
 
@@ -154,6 +155,39 @@ function MeetingSearch({
   );
 }
 
+function DashboardNavLink({
+  href,
+  demo,
+  current,
+  children,
+}: {
+  href: string;
+  demo?: boolean;
+  current?: boolean;
+  children: ReactNode;
+}) {
+  if (!demo) {
+    return (
+      <Link href={href} prefetch={false} aria-current={current ? "page" : undefined}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a
+      href={href}
+      aria-current={current ? "page" : undefined}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        writeHistoryUrl(href, "push");
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
 export function DashboardHeader({ data, demo, insights, ...account }: Props) {
   const [searchOpener, setSearchOpener] = useState<HTMLButtonElement | null>(null);
   const path = demo ? "/demo" : "/dashboard";
@@ -165,29 +199,25 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
           {SITE_CONFIG.name}
         </Link>
         <nav aria-label="Dashboard" className={s.nav}>
-          <Link href={path} prefetch={false} aria-current={!insights ? "page" : undefined}>
+          <DashboardNavLink href={path} demo={demo} current={!insights}>
             <ChartNoAxesColumnIncreasing />
             Overview
-          </Link>
+          </DashboardNavLink>
           {insights ? (
-            <Link href={path} prefetch={false}>
+            <DashboardNavLink href={path} demo={demo}>
               <Calendar />
               Meetings
-            </Link>
+            </DashboardNavLink>
           ) : (
             <button onClick={(event) => setSearchOpener(event.currentTarget)}>
               <Calendar />
               Meetings
             </button>
           )}
-          <Link
-            href={path + "?view=insights"}
-            prefetch={false}
-            aria-current={insights ? "page" : undefined}
-          >
+          <DashboardNavLink href={path + "?view=insights"} demo={demo} current={insights}>
             <ChartLine />
             Insights
-          </Link>
+          </DashboardNavLink>
         </nav>
         {data && (
           <button

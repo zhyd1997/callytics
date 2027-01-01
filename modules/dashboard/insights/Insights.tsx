@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
+import { hrefWithQuery, writeHistoryUrl } from "@/modules/dashboard/history";
 import { DashboardHeader } from "@/modules/dashboard/overview/Header";
 import overview from "@/modules/dashboard/overview/overview.module.css";
 import type { InsightsView } from "@/lib/dto/insights";
@@ -37,7 +38,12 @@ export function InsightsScreen({ data, demo = false }: { data: InsightsView; dem
       else next.set(key, value);
     }
     pendingQuery.current = next;
-    start(() => router.push(`${pathname}?${next.toString()}`, { scroll: false }));
+    const href = hrefWithQuery(pathname, next);
+    if (demo) {
+      writeHistoryUrl(href, "push");
+      return;
+    }
+    start(() => router.push(href, { scroll: false }));
   };
 
   return (

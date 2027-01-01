@@ -96,6 +96,7 @@ export const insightsRequestBody = z.object({
 });
 
 export type EventTypeRecord = z.infer<typeof eventTypeRecord>;
+export type InsightsFilterBody = z.infer<typeof insightsRequestBody>;
 export type KpiStats = z.infer<typeof kpiStatsPayload>["data"];
 export type EventTrendPoint = z.infer<typeof eventTrendsPayload>["data"][number];
 export type AverageDurationPoint = z.infer<typeof averageDurationPayload>["data"][number];

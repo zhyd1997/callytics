@@ -2,11 +2,41 @@
 
 import { useEffect, useRef, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { hrefWithQuery, writeHistoryUrl } from "@/modules/dashboard/history";
 import { Agenda } from "./Agenda";
 import { DashboardHeader } from "./Header";
 import { Week } from "./Week";
 import type { Overview } from "./model";
 import s from "./overview.module.css";
+
+export function OverviewView({
+  data,
+  demo = false,
+  pending = false,
+  onWeek,
+  onDay,
+}: {
+  data: Overview;
+  demo?: boolean;
+  pending?: boolean;
+  onWeek?: (date?: string) => void;
+  onDay?: (date?: string) => void;
+}) {
+  return (
+    <div className={s.page} data-overview="">
+      <DashboardHeader data={data} demo={demo} name={data.name} avatar={data.avatar} />
+      <main id="content" className={s.layout} aria-busy={pending}>
+        <Week
+          demo={demo}
+          key={"week-" + data.week}
+          data={data}
+          select={(date) => onWeek?.(date ?? (demo ? data.today : undefined))}
+        />
+        <Agenda key={"day-" + data.day} data={data} select={(date) => onDay?.(date)} />
+      </main>
+    </div>
+  );
+}
 
 export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: boolean }) {
   const router = useRouter();
@@ -16,10 +46,15 @@ export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: 
   const snapshot = useRef<{ now: number; receivedAt: number } | null>(null);
 
   const select = (key: "week" | "day", date?: string) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(demo ? window.location.search : params);
     if (date) next.set(key, date);
     else next.delete(key);
-    transition(() => router.replace(pathname + (next.size ? "?" + next : ""), { scroll: false }));
+    const href = hrefWithQuery(pathname, next);
+    if (demo) {
+      writeHistoryUrl(href, "replace");
+      return;
+    }
+    transition(() => router.replace(href, { scroll: false }));
   };
 
   useEffect(() => {
@@ -50,17 +85,12 @@ export function OverviewScreen({ data, demo = false }: { data: Overview; demo?: 
   }, [data, demo, router]);
 
   return (
-    <div className={s.page} data-overview="">
-      <DashboardHeader data={data} demo={demo} name={data.name} avatar={data.avatar} />
-      <main id="content" className={s.layout} aria-busy={pending}>
-        <Week
-          demo={demo}
-          key={"week-" + data.week}
-          data={data}
-          select={(date) => select("week", date ?? (demo ? data.today : undefined))}
-        />
-        <Agenda key={"day-" + data.day} data={data} select={(date) => select("day", date)} />
-      </main>
-    </div>
+    <OverviewView
+      data={data}
+      demo={demo}
+      pending={pending}
+      onWeek={(date) => select("week", date)}
+      onDay={(date) => select("day", date)}
+    />
   );
 }
