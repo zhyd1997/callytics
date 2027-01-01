@@ -14,9 +14,16 @@ export default function Privacy() {
       </p>
       <h1 className="font-serif text-4xl tracking-[-0.04em]">Privacy</h1>
       <p>
-        When you connect Cal.com, Callytics reads your profile and bookings to show meeting
-        activity. Booking details can include attendee names and email addresses, event types, times
-        and meeting links.
+        When you connect Cal.com, the authorization page asks you to allow Callytics to view your
+        personal info, bookings, event types, availability, and user insights. Callytics uses that
+        read access to show meeting activity, booking trends, time patterns, and schedule
+        utilization.
+      </p>
+      <p>
+        Personal info can include your name, username, email address, avatar, time zone, week start,
+        and clock format. Bookings can include titles, times, status, event types, meeting links,
+        and attendee email addresses and time zones. Event types, insights, and your default
+        schedule provide labels, booking totals, duration averages, and working hours.
       </p>
       <p>
         Callytics stores account information and OAuth tokens to keep your connection active.
