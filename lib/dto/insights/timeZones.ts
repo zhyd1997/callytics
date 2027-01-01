@@ -2,7 +2,7 @@ import { clockComparison, eligibleMeetings, zoneRows } from "@/lib/insights/aggr
 import { localDate, rangeBounds } from "@/lib/insights/range";
 import type { InsightsBooking } from "@/lib/schemas/insights";
 import type { CalProfile } from "@/lib/types/cal";
-import type { InsightsLoadPlan, TimeZonesView } from "./types";
+import type { BuildResult, InsightsLoadPlan, TimeZonesView } from "./types";
 
 function meetingOptions(
   meetings: readonly InsightsBooking[],
@@ -36,14 +36,13 @@ export function buildTimeZonesView({
   profile,
   plan,
   bookings,
-  notices,
 }: {
   profile: CalProfile;
   plan: InsightsLoadPlan;
   bookings: InsightsBooking[];
-  notices: string[];
-}): TimeZonesView {
+}): BuildResult<TimeZonesView> {
   const { zone, query } = plan;
+  const notices: string[] = [];
   const meetings = eligibleMeetings(bookings, rangeBounds(query.range, zone));
   const zones = zoneRows(meetings, query.hoursFrom, query.hoursTo);
   if (zones.missing || zones.invalid) {
@@ -52,19 +51,22 @@ export function buildTimeZonesView({
     );
   }
   return {
-    zones: zones.rows.length,
-    guestBookings: zones.valid,
-    outside: zones.outside,
-    outsideShare: zones.valid ? Math.round((zones.outside / zones.valid) * 100) : null,
-    missing: zones.missing,
-    invalid: zones.invalid,
-    rows: zones.rows,
-    clocks: clockComparison({
-      meetings,
-      hostZone: zone,
-      timeFormat: profile.timeFormat,
-      meetingUid: query.meetingUid,
-    }),
-    meetings: meetingOptions(meetings, zone, query.meetingUid),
+    view: {
+      zones: zones.rows.length,
+      guestBookings: zones.valid,
+      outside: zones.outside,
+      outsideShare: zones.valid ? Math.round((zones.outside / zones.valid) * 100) : null,
+      missing: zones.missing,
+      invalid: zones.invalid,
+      rows: zones.rows,
+      clocks: clockComparison({
+        meetings,
+        hostZone: zone,
+        timeFormat: profile.timeFormat,
+        meetingUid: query.meetingUid,
+      }),
+      meetings: meetingOptions(meetings, zone, query.meetingUid),
+    },
+    notices,
   };
 }

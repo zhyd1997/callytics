@@ -14,7 +14,7 @@ import {
 import { rangeBounds, type DateRange } from "@/lib/insights/range";
 import type { EventTrendPoint, InsightsBooking, KpiStats } from "@/lib/schemas/insights";
 import type { CalProfile } from "@/lib/types/cal";
-import type { InsightsLoadPlan, TrendsView } from "./types";
+import type { BuildResult, InsightsLoadPlan, TrendsView } from "./types";
 
 function createdSeries(
   bookings: InsightsBooking[],
@@ -69,7 +69,6 @@ export function buildTrendsView({
   catalog,
   stats,
   rows,
-  notices,
 }: {
   profile: CalProfile;
   now: number;
@@ -78,9 +77,9 @@ export function buildTrendsView({
   catalog: Map<number, string>;
   stats: KpiStats | null;
   rows: EventTrendPoint[] | null;
-  notices: string[];
-}): TrendsView {
+}): BuildResult<TrendsView> {
   const { zone, query } = plan;
+  const notices: string[] = [];
   const remoteCreated = stats && rows
     ? officialCreated(stats, rows, query, zone, profile.weekStart)
     : null;
@@ -113,17 +112,20 @@ export function buildTrendsView({
   );
 
   return {
-    created,
-    completed,
-    rescheduled,
-    cancelled,
-    series: {
-      created: remoteCreated?.series ?? createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "created", now),
-      completed: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "completed", now),
-      rescheduled: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "rescheduled", now),
-      cancelled: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "cancelled", now),
+    view: {
+      created,
+      completed,
+      rescheduled,
+      cancelled,
+      series: {
+        created: remoteCreated?.series ?? createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "created", now),
+        completed: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "completed", now),
+        rescheduled: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "rescheduled", now),
+        cancelled: createdSeries(bookings, query.range, query.previous, zone, query.grain, profile.weekStart, "cancelled", now),
+      },
+      ...breakdown,
+      source: remoteCreated ? "mixed" : "bookings",
     },
-    ...breakdown,
-    source: remoteCreated ? "mixed" : "bookings",
+    notices,
   };
 }

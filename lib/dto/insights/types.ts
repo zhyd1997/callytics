@@ -128,3 +128,8 @@ export type InsightsLoadedData = {
   averages: AverageDurationPoint[] | null;
   hours: ScheduleHours | null;
 };
+
+export type BuildResult<T> = {
+  view: T;
+  notices: string[];
+};

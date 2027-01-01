@@ -5,6 +5,8 @@ import type { InsightsBooking } from "@/lib/schemas/insights";
 import type { CalProfile } from "@/lib/types/cal";
 import { buildInsights, buildInsightsSync } from "./build";
 import { insightsLoadPlan } from "./plan";
+import { buildTimeZonesView } from "./timeZones";
+import { buildTrendsView } from "./trends";
 
 const profile: CalProfile = {
   id: 1,
@@ -144,4 +146,70 @@ test("load planning stays deterministic for the default trends window", () => {
   assert.equal(plan.unfilteredView, true);
   assert.equal(plan.query.range.preset, "30d");
   assert.ok(plan.createdBounds.afterCreatedAt < plan.createdBounds.beforeCreatedAt);
+});
+
+test("domain builders return notices without mutating caller inputs", () => {
+  const bookings = [
+    booking({ uid: "missing", createdAt: null }),
+    booking({
+      uid: "zones",
+      attendees: [{ timeZone: null }, { timeZone: "Not/AZone" }],
+    }),
+  ];
+  const bookingsSnapshot = structuredClone(bookings);
+  const catalog = new Map([[2, "Demo"]]);
+  const catalogSnapshot = [...catalog.entries()];
+  const trendsPlan = insightsLoadPlan(profile, { view: "insights" }, now);
+  const zonesPlan = insightsLoadPlan(profile, { view: "insights", tab: "time-zones" }, now);
+
+  const trends = buildTrendsView({
+    profile,
+    now,
+    plan: trendsPlan,
+    bookings,
+    catalog,
+    stats: null,
+    rows: null,
+  });
+  const zones = buildTimeZonesView({
+    profile,
+    plan: zonesPlan,
+    bookings,
+  });
+
+  assert.deepEqual(trends.notices, [
+    "Some bookings are missing a creation timestamp and are omitted from Created totals.",
+  ]);
+  assert.equal(zones.notices.length, 1);
+  assert.match(zones.notices[0] ?? "", /lacked a valid IANA time zone/);
+  assert.deepEqual([...catalog.entries()], catalogSnapshot);
+  assert.deepEqual(bookings, bookingsSnapshot);
+});
+
+test("assembled notices keep shared messages ahead of domain notices", async () => {
+  const trends = await buildInsights(
+    profile,
+    { view: "insights", tab: "nope", eventTypeId: "2" },
+    now,
+    asyncLoad([booking({ uid: "missing", createdAt: null })]),
+  );
+  assert.deepEqual(trends.notices, [
+    "Some filters were invalid and were reset to safe defaults.",
+    "Some bookings are missing a creation timestamp and are omitted from Created totals.",
+  ]);
+
+  const zones = await buildInsights(
+    profile,
+    { view: "insights", tab: "time-zones", range: "yesterday" },
+    now,
+    asyncLoad([
+      booking({
+        uid: "zones",
+        attendees: [{ timeZone: null }, { timeZone: "Not/AZone" }],
+      }),
+    ]),
+  );
+  assert.equal(zones.notices[0], "Some filters were invalid and were reset to safe defaults.");
+  assert.match(zones.notices[1] ?? "", /lacked a valid IANA time zone/);
+  assert.equal(zones.notices.length, 2);
 });

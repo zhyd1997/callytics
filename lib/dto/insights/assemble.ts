@@ -88,7 +88,7 @@ export function assembleInsights(
   };
 
   if (query.tab === "trends") {
-    view.trends = buildTrendsView({
+    const result = buildTrendsView({
       profile,
       now,
       plan,
@@ -96,8 +96,9 @@ export function assembleInsights(
       catalog,
       stats: loaded.stats,
       rows: loaded.rows,
-      notices,
     });
+    view.trends = result.view;
+    view.notices.push(...result.notices);
   }
 
   if (query.tab === "patterns") {
@@ -112,12 +113,13 @@ export function assembleInsights(
   }
 
   if (query.tab === "time-zones") {
-    view.timeZones = buildTimeZonesView({
+    const result = buildTimeZonesView({
       profile,
       plan,
       bookings,
-      notices,
     });
+    view.timeZones = result.view;
+    view.notices.push(...result.notices);
   }
 
   return view;
