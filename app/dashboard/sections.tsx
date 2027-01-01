@@ -26,7 +26,13 @@ export async function DashboardAccount() {
 
 export async function OverviewSection({ params }: { params: PageQuery }) {
   const result = await loadDashboardOverview(params);
-  if (result.kind === "error") return <LoadError embedded {...result} />;
+  if (result.kind === "error") {
+    return (
+      <div id="content">
+        <LoadError embedded {...result} />
+      </div>
+    );
+  }
   return <DashboardOverview data={result.data} />;
 }
 

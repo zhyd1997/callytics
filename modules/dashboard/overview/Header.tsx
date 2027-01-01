@@ -43,6 +43,7 @@ type Props = {
   demo?: boolean;
   insights?: boolean;
   accountSlot?: ReactNode;
+  searchReady?: boolean;
 };
 
 export function Account({ name = "Account", avatar, demo }: Props) {
@@ -189,9 +190,17 @@ function DashboardNavLink({
   );
 }
 
-export function DashboardHeader({ data, demo, insights, accountSlot, ...account }: Props) {
+export function DashboardHeader({
+  data,
+  demo,
+  insights,
+  accountSlot,
+  searchReady,
+  ...account
+}: Props) {
   const [searchOpener, setSearchOpener] = useState<HTMLButtonElement | null>(null);
   const path = demo ? "/demo" : "/dashboard";
+  const canSearch = searchReady ?? !!data;
   return (
     <header className={s.header}>
       <div className={s.headerInner}>
@@ -210,7 +219,12 @@ export function DashboardHeader({ data, demo, insights, accountSlot, ...account 
               Meetings
             </DashboardNavLink>
           ) : (
-            <button onClick={(event) => setSearchOpener(event.currentTarget)}>
+            <button
+              disabled={!canSearch}
+              onClick={(event) => {
+                if (canSearch) setSearchOpener(event.currentTarget);
+              }}
+            >
               <Calendar />
               Meetings
             </button>
@@ -220,7 +234,7 @@ export function DashboardHeader({ data, demo, insights, accountSlot, ...account 
             Insights
           </DashboardNavLink>
         </nav>
-        {data && (
+        {canSearch && data && (
           <button
             aria-label="Search meetings"
             className={s.search}
@@ -237,7 +251,7 @@ export function DashboardHeader({ data, demo, insights, accountSlot, ...account 
         </ModeToggle>
         {accountSlot ?? <Account demo={demo} {...account} />}
       </div>
-      {searchOpener && data && (
+      {searchOpener && canSearch && data && (
         <MeetingSearch data={data} opener={searchOpener} close={() => setSearchOpener(null)} />
       )}
     </header>

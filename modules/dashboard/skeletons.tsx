@@ -11,7 +11,7 @@ export function AccountSkeleton() {
 
 export function OverviewSkeleton() {
   return (
-    <main id="content" className={overview.layout} aria-busy="true" role="status">
+    <div id="content" className={overview.layout} aria-busy="true" role="status">
       <span className="sr-only">Loading overview…</span>
       <div className={overview.week}>
         <div className={overview.placeholder} />
@@ -23,7 +23,7 @@ export function OverviewSkeleton() {
         <div className={overview.placeholder} />
         <div className={overview.placeholder} />
       </div>
-    </main>
+    </div>
   );
 }
 

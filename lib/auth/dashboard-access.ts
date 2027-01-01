@@ -4,21 +4,21 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getValidAccessToken } from "@/lib/auth/refresh-token";
-import { createRequestId, runWithRequestContext } from "@/lib/logger/server";
+import { withDashboardRequest } from "./dashboard-request";
 
-export const getDashboardRequestId = cache(() => createRequestId());
+export { getDashboardNow, getDashboardRequestId, withDashboardRequest } from "./dashboard-request";
 
-export const requireDashboardSession = cache(async () => {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/");
-  return session;
-});
+export const requireDashboardSession = cache(async () =>
+  withDashboardRequest(async () => {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) redirect("/");
+    return session;
+  }),
+);
 
-export const getDashboardToken = cache(async () => {
-  const session = await requireDashboardSession();
-  return getValidAccessToken(session.session.userId);
-});
-
-export function withDashboardRequest<T>(fn: () => Promise<T>) {
-  return runWithRequestContext({ requestId: getDashboardRequestId() }, fn);
-}
+export const getDashboardToken = cache(async () =>
+  withDashboardRequest(async () => {
+    const session = await requireDashboardSession();
+    return getValidAccessToken(session.session.userId);
+  }),
+);

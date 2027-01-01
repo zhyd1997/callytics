@@ -4,21 +4,20 @@ import {
   createContext,
   useContext,
   useEffect,
-  useMemo,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import { DashboardHeader } from "@/modules/dashboard/overview/Header";
 import type { Overview } from "@/modules/dashboard/overview/model";
 import overview from "@/modules/dashboard/overview/overview.module.css";
 import insights from "@/modules/dashboard/insights/insights.module.css";
 
-type ChromeState = {
-  overview?: Overview;
-  setOverview: (data: Overview | undefined) => void;
-};
-
-const ChromeContext = createContext<ChromeState | null>(null);
+const OverviewDataContext = createContext<Overview | undefined>(undefined);
+const SetOverviewContext = createContext<Dispatch<SetStateAction<Overview | undefined>> | null>(
+  null,
+);
 
 export function DashboardChrome({
   insights: insightsView,
@@ -30,29 +29,34 @@ export function DashboardChrome({
   children: ReactNode;
 }) {
   const [data, setOverview] = useState<Overview | undefined>();
-  const value = useMemo(() => ({ overview: data, setOverview }), [data]);
+  const overviewData = insightsView ? undefined : data;
   return (
-    <ChromeContext.Provider value={value}>
-      <div
-        className={insightsView ? `${overview.page} ${insights.page}` : overview.page}
-        data-overview=""
-      >
-        <DashboardHeader insights={insightsView} data={data} accountSlot={account} />
-        {children}
-      </div>
-    </ChromeContext.Provider>
+    <SetOverviewContext.Provider value={setOverview}>
+      <OverviewDataContext.Provider value={overviewData}>
+        <div
+          className={insightsView ? `${overview.page} ${insights.page}` : overview.page}
+          data-overview=""
+        >
+          <DashboardHeader
+            insights={insightsView}
+            data={overviewData}
+            searchReady={!insightsView && !!overviewData}
+            accountSlot={account}
+          />
+          {children}
+        </div>
+      </OverviewDataContext.Provider>
+    </SetOverviewContext.Provider>
   );
 }
 
 export function OverviewChromeSync({ data }: { data: Overview }) {
-  const chrome = useContext(ChromeContext);
+  const setOverview = useContext(SetOverviewContext);
   useEffect(() => {
-    chrome?.setOverview(data);
-    return () => chrome?.setOverview(undefined);
-  }, [chrome, data]);
+    setOverview?.(data);
+  }, [data, setOverview]);
+  useEffect(() => {
+    return () => setOverview?.(undefined);
+  }, [setOverview]);
   return null;
-}
-
-export function useDashboardChrome() {
-  return useContext(ChromeContext);
 }
