@@ -13,13 +13,61 @@ export function LoadError({
   reconnect,
   limited,
   retry,
+  embedded = false,
 }: {
   reconnect?: boolean;
   limited?: boolean;
   retry?: () => void;
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const message = (
+    <div className="mx-auto max-w-lg space-y-6 px-5 py-28" role="alert">
+      <h1 className="font-serif text-4xl">Couldn’t load your dashboard</h1>
+      <p>
+        {reconnect
+          ? "Reconnect Cal.com and check that Callytics can read your profile and bookings."
+          : limited
+            ? "Cal.com is receiving too many requests. Please try again later."
+            : "We couldn’t verify the complete meeting list. Please try again."}
+      </p>
+      <div className="flex flex-wrap items-center gap-5">
+        {reconnect && (
+          <button
+            className={s.join}
+            onClick={async () => {
+              try {
+                if ((await signIn()).error) throw new Error();
+              } catch {
+                toast.error("Couldn’t reconnect to Cal.com.");
+              }
+            }}
+          >
+            Reconnect Cal.com
+          </button>
+        )}
+        <button
+          className="min-h-11 underline"
+          disabled={pending}
+          onClick={() =>
+            start(() => {
+              router.refresh();
+              retry?.();
+            })
+          }
+        >
+          {pending ? "Loading…" : "Try again"}
+        </button>
+        <Link href="/" className="inline-flex min-h-11 items-center">
+          Home
+        </Link>
+      </div>
+    </div>
+  );
+
+  if (embedded) return message;
+
   return (
     <div className={s.page} data-overview="">
       <header className={s.header}>
@@ -30,47 +78,7 @@ export function LoadError({
           </Link>
         </div>
       </header>
-      <main id="content" className="mx-auto max-w-lg space-y-6 px-5 py-28" role="alert">
-        <h1 className="font-serif text-4xl">Couldn’t load your dashboard</h1>
-        <p>
-          {reconnect
-            ? "Reconnect Cal.com and check that Callytics can read your profile and bookings."
-            : limited
-              ? "Cal.com is receiving too many requests. Please try again later."
-              : "We couldn’t verify the complete meeting list. Please try again."}
-        </p>
-        <div className="flex flex-wrap items-center gap-5">
-          {reconnect && (
-            <button
-              className={s.join}
-              onClick={async () => {
-                try {
-                  if ((await signIn()).error) throw new Error();
-                } catch {
-                  toast.error("Couldn’t reconnect to Cal.com.");
-                }
-              }}
-            >
-              Reconnect Cal.com
-            </button>
-          )}
-          <button
-            className="min-h-11 underline"
-            disabled={pending}
-            onClick={() =>
-              start(() => {
-                router.refresh();
-                retry?.();
-              })
-            }
-          >
-            {pending ? "Loading…" : "Try again"}
-          </button>
-          <Link href="/" className="inline-flex min-h-11 items-center">
-            Home
-          </Link>
-        </div>
-      </main>
+      <main id="content">{message}</main>
     </div>
   );
 }

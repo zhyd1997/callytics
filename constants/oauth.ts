@@ -6,9 +6,9 @@
 // Provider identification
 export const PROVIDER_ID = "calcom"
 
-// Base URLs
-export const CAL_API_BASE_URL = "https://api.cal.com/v2"
-export const CAL_APP_BASE_URL = "https://app.cal.com"
+// Base URLs. CAL_API_BASE_URL may be overridden in isolated test environments.
+export const CAL_API_BASE_URL = (process.env.CAL_API_BASE_URL ?? "https://api.cal.com/v2").replace(/\/$/, "")
+export const CAL_APP_BASE_URL = (process.env.CAL_APP_BASE_URL ?? "https://app.cal.com").replace(/\/$/, "")
 
 // API versioning
 export const BOOKINGS_VERSION = "2026-05-01"

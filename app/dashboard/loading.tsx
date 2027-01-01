@@ -1,5 +1,6 @@
 import { BrandMark } from "@/components/BrandMark";
 import { SITE_CONFIG } from "@/constants/site";
+import { AccountSkeleton, OverviewSkeleton } from "@/modules/dashboard/skeletons";
 import s from "@/modules/dashboard/overview/overview.module.css";
 
 export default function DashboardLoading() {
@@ -12,20 +13,10 @@ export default function DashboardLoading() {
             <BrandMark />
             {SITE_CONFIG.name}
           </span>
+          <AccountSkeleton />
         </div>
       </div>
-      <div id="content" className={s.layout}>
-        <div className={s.week}>
-          <div className={s.placeholder} />
-          <div className={s.placeholder} />
-          <div className={s.placeholder} />
-          <div className={s.placeholder} />
-        </div>
-        <div className={s.agenda}>
-          <div className={s.placeholder} />
-          <div className={s.placeholder} />
-        </div>
-      </div>
+      <OverviewSkeleton />
     </div>
   );
 }

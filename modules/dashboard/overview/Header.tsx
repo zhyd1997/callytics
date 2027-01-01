@@ -42,9 +42,11 @@ type Props = {
   data?: Overview;
   demo?: boolean;
   insights?: boolean;
+  accountSlot?: ReactNode;
+  searchReady?: boolean;
 };
 
-function Account({ name = "Account", avatar, demo }: Props) {
+export function Account({ name = "Account", avatar, demo }: Props) {
   const { theme, setTheme } = useTheme();
   const router = useRouter();
   const initials = name
@@ -188,9 +190,17 @@ function DashboardNavLink({
   );
 }
 
-export function DashboardHeader({ data, demo, insights, ...account }: Props) {
+export function DashboardHeader({
+  data,
+  demo,
+  insights,
+  accountSlot,
+  searchReady,
+  ...account
+}: Props) {
   const [searchOpener, setSearchOpener] = useState<HTMLButtonElement | null>(null);
   const path = demo ? "/demo" : "/dashboard";
+  const canSearch = searchReady ?? !!data;
   return (
     <header className={s.header}>
       <div className={s.headerInner}>
@@ -209,7 +219,12 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
               Meetings
             </DashboardNavLink>
           ) : (
-            <button onClick={(event) => setSearchOpener(event.currentTarget)}>
+            <button
+              disabled={!canSearch}
+              onClick={(event) => {
+                if (canSearch) setSearchOpener(event.currentTarget);
+              }}
+            >
               <Calendar />
               Meetings
             </button>
@@ -219,7 +234,7 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
             Insights
           </DashboardNavLink>
         </nav>
-        {data && (
+        {canSearch && data && (
           <button
             aria-label="Search meetings"
             className={s.search}
@@ -234,9 +249,9 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
             <Sun className={s.themeSun} aria-hidden />
           </button>
         </ModeToggle>
-        <Account demo={demo} {...account} />
+        {accountSlot ?? <Account demo={demo} {...account} />}
       </div>
-      {searchOpener && data && (
+      {searchOpener && canSearch && data && (
         <MeetingSearch data={data} opener={searchOpener} close={() => setSearchOpener(null)} />
       )}
     </header>
