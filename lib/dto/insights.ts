@@ -11,6 +11,7 @@ import type { InsightsLoaders } from "./insights/types";
 
 export type {
   EventTypeOption,
+  InsightsFilterModel,
   InsightsView,
   PatternsView,
   TimeZonesView,

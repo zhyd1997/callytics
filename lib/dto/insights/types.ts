@@ -18,6 +18,13 @@ import type {
 } from "@/lib/schemas/insights";
 
 export type EventTypeOption = { id: number; name: string };
+
+export type InsightsFilterModel = {
+  range: DateRange;
+  rangeLabel: string;
+  eventTypeId: number | null;
+  eventTypes: EventTypeOption[];
+};
 export type EventTypeSource = { id: number; title?: string | null; slug?: string | null };
 
 export type TrendsView = {
