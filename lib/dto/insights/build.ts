@@ -22,21 +22,22 @@ export async function buildInsights(
   const plan = insightsLoadPlan(profile, params, now);
   const { kpi, trends, duration, schedule, eventTypes: listTypes } = load;
   const useTrends = plan.isTrends && plan.unfilteredView && !!kpi && !!trends;
-  const [loadedEventTypes, initial, stats, rows, averages, hours] = await Promise.all([
-    listTypes ? optional(listTypes) : null,
-    load.bookings(plan.isTrends ? plan.createdBounds : plan.startQuery),
-    useTrends ? optional(() => kpi(insightsBody(plan.query.range, plan.zone, "createdAt"))) : null,
-    useTrends ? optional(() => trends(insightsBody(plan.span, plan.zone, "createdAt"))) : null,
-    plan.isPatterns && plan.unfilteredView && plan.query.grain === "daily" && duration
-      ? optional(() => duration(insightsBody(plan.query.range, plan.zone, "startTime"))) : null,
-    plan.isPatterns && schedule ? optional(schedule) : null,
-  ]);
-  const extraPages = plan.isTrends
-    ? await Promise.all([load.bookings(plan.startQuery), load.bookings(plan.updatedQuery)])
-    : [];
+  const [loadedEventTypes, initial, extraStart, extraUpdated, stats, rows, averages, hours] =
+    await Promise.all([
+      listTypes ? optional(listTypes) : null,
+      load.bookings(plan.isTrends ? plan.createdBounds : plan.startQuery),
+      plan.isTrends ? load.bookings(plan.startQuery) : Promise.resolve([]),
+      plan.isTrends ? load.bookings(plan.updatedQuery) : Promise.resolve([]),
+      useTrends ? optional(() => kpi(insightsBody(plan.query.range, plan.zone, "createdAt"))) : null,
+      useTrends ? optional(() => trends(insightsBody(plan.span, plan.zone, "createdAt"))) : null,
+      plan.isPatterns && plan.unfilteredView && plan.query.grain === "daily" && duration
+        ? optional(() => duration(insightsBody(plan.query.range, plan.zone, "startTime")))
+        : null,
+      plan.isPatterns && schedule ? optional(schedule) : null,
+    ]);
   return assembleInsights(profile, now, plan, {
     loadedEventTypes,
-    raw: initial.concat(...extraPages),
+    raw: initial.concat(extraStart, extraUpdated),
     stats,
     rows,
     averages,

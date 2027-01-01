@@ -25,7 +25,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { presetLabel } from "@/lib/insights/range";
-import type { InsightsView } from "@/lib/dto/insights";
+import type { InsightsFilterModel } from "@/lib/dto/insights";
 import s from "./insights.module.css";
 
 const breakpoint = "(max-width: 1023px)";
@@ -47,7 +47,7 @@ export function InsightsFilters({
   data,
   update,
 }: {
-  data: InsightsView;
+  data: InsightsFilterModel;
   update: (patch: Record<string, string | null>) => void;
 }) {
   const mobile = useSyncExternalStore(

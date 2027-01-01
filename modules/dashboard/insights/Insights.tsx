@@ -1,11 +1,18 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useTransition } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { hrefWithQuery, writeHistoryUrl } from "@/modules/dashboard/history";
 import { DashboardHeader } from "@/modules/dashboard/overview/Header";
 import overview from "@/modules/dashboard/overview/overview.module.css";
-import type { InsightsView } from "@/lib/dto/insights";
+import type { InsightsFilterModel, InsightsView } from "@/lib/dto/insights";
 import { InsightsFilters } from "./Filters";
 import { PatternsTab } from "./Patterns";
 import { TimeZonesTab } from "./TimeZones";
@@ -18,19 +25,29 @@ const TABS = [
   ["time-zones", "Attendee time zones", "Time zones"],
 ] as const;
 
-export function InsightsScreen({ data, demo = false }: { data: InsightsView; demo?: boolean }) {
+type InsightsUpdate = (patch: Record<string, string | null>) => void;
+
+const InsightsNavContext = createContext<{
+  update: InsightsUpdate;
+  pending: boolean;
+} | null>(null);
+
+function currentTab(value: string | null): InsightsView["tab"] {
+  return value === "patterns" || value === "time-zones" ? value : "trends";
+}
+
+function useInsightsNavigation(demo: boolean) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, start] = useTransition();
   const pendingQuery = useRef<URLSearchParams | null>(null);
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     pendingQuery.current = null;
   }, [params]);
 
-  const update = (patch: Record<string, string | null>) => {
+  const update: InsightsUpdate = (patch) => {
     const next = new URLSearchParams(pendingQuery.current ?? params);
     next.set("view", "insights");
     for (const [key, value] of Object.entries(patch)) {
@@ -46,6 +63,78 @@ export function InsightsScreen({ data, demo = false }: { data: InsightsView; dem
     start(() => router.push(href, { scroll: false }));
   };
 
+  return { pending, update, tab: currentTab(params.get("tab")) };
+}
+
+function InsightsTabs({
+  tab,
+  update,
+}: {
+  tab: InsightsView["tab"];
+  update: InsightsUpdate;
+}) {
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  return (
+    <div
+      className={s.tabs}
+      role="tablist"
+      aria-label="Insights"
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+        event.preventDefault();
+        const index = TABS.findIndex(([id]) => id === tab);
+        const nextIndex = (index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
+        const next = TABS[nextIndex];
+        update({ tab: next[0] === "trends" ? null : next[0] });
+        tabRefs.current[nextIndex]?.focus();
+      }}
+    >
+      {TABS.map(([id, desktop, mobile], index) => (
+        <button
+          key={id}
+          ref={(node) => {
+            tabRefs.current[index] = node;
+          }}
+          role="tab"
+          className={s.tab}
+          aria-selected={tab === id}
+          tabIndex={tab === id ? 0 : -1}
+          onClick={() => update({ tab: id === "trends" ? null : id })}
+        >
+          <span className={s.desktopOnly}>{desktop}</span>
+          <span className={s.mobileOnly}>{mobile}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function InsightsBody({
+  data,
+  update,
+}: {
+  data: InsightsView;
+  update: InsightsUpdate;
+}) {
+  return (
+    <>
+      {data.notices.map((notice) => (
+        <p className={s.notice} key={notice}>
+          {notice}
+        </p>
+      ))}
+      {data.tab === "trends" && <TrendsTab data={data} update={update} />}
+      {data.tab === "patterns" && (
+        <PatternsTab key={`${data.range.from}-${data.range.to}-${data.eventTypeId ?? "all"}`} data={data} />
+      )}
+      {data.tab === "time-zones" && <TimeZonesTab data={data} update={update} />}
+    </>
+  );
+}
+
+export function InsightsScreen({ data, demo = false }: { data: InsightsView; demo?: boolean }) {
+  const { pending, update } = useInsightsNavigation(demo);
+
   return (
     <div className={`${overview.page} ${s.page}`} data-overview="">
       <DashboardHeader insights demo={demo} name={data.name} avatar={data.avatar} />
@@ -54,48 +143,43 @@ export function InsightsScreen({ data, demo = false }: { data: InsightsView; dem
           <h1>Insights</h1>
           <InsightsFilters key={`${data.range.from}-${data.range.to}`} data={data} update={update} />
         </div>
-        <div
-          className={s.tabs}
-          role="tablist"
-          aria-label="Insights"
-          onKeyDown={(event) => {
-            if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-            event.preventDefault();
-            const index = TABS.findIndex(([id]) => id === data.tab);
-            const nextIndex = (index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
-            const next = TABS[nextIndex];
-            update({ tab: next[0] === "trends" ? null : next[0] });
-            tabRefs.current[nextIndex]?.focus();
-          }}
-        >
-          {TABS.map(([id, desktop, mobile], index) => (
-            <button
-              key={id}
-              ref={(node) => {
-                tabRefs.current[index] = node;
-              }}
-              role="tab"
-              className={s.tab}
-              aria-selected={data.tab === id}
-              tabIndex={data.tab === id ? 0 : -1}
-              onClick={() => update({ tab: id === "trends" ? null : id })}
-            >
-              <span className={s.desktopOnly}>{desktop}</span>
-              <span className={s.mobileOnly}>{mobile}</span>
-            </button>
-          ))}
-        </div>
-        {data.notices.map((notice) => (
-          <p className={s.notice} key={notice}>
-            {notice}
-          </p>
-        ))}
-        {data.tab === "trends" && <TrendsTab data={data} update={update} />}
-        {data.tab === "patterns" && (
-          <PatternsTab key={`${data.range.from}-${data.range.to}-${data.eventTypeId ?? "all"}`} data={data} />
-        )}
-        {data.tab === "time-zones" && <TimeZonesTab data={data} update={update} />}
+        <InsightsTabs tab={data.tab} update={update} />
+        <InsightsBody data={data} update={update} />
       </main>
     </div>
   );
+}
+
+export function InsightsWorkspace({
+  filters,
+  children,
+}: {
+  filters: ReactNode;
+  children: ReactNode;
+}) {
+  const { pending, update, tab } = useInsightsNavigation(false);
+  return (
+    <InsightsNavContext.Provider value={{ update, pending }}>
+      <main id="content" className={s.main} aria-busy={pending}>
+        <div className={s.titleRow}>
+          <h1>Insights</h1>
+          {filters}
+        </div>
+        <InsightsTabs tab={tab} update={update} />
+        {children}
+      </main>
+    </InsightsNavContext.Provider>
+  );
+}
+
+export function InsightsFiltersSlot({ data }: { data: InsightsFilterModel }) {
+  const nav = useContext(InsightsNavContext);
+  if (!nav) return null;
+  return <InsightsFilters key={`${data.range.from}-${data.range.to}`} data={data} update={nav.update} />;
+}
+
+export function InsightsTabSlot({ data }: { data: InsightsView }) {
+  const nav = useContext(InsightsNavContext);
+  if (!nav) return null;
+  return <InsightsBody data={data} update={nav.update} />;
 }
