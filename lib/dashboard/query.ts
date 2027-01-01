@@ -19,3 +19,12 @@ export function parsePageQueryKey(key: string): PageQuery {
   const entries = JSON.parse(key) as Array<[string, string | string[] | null]>;
   return Object.fromEntries(entries.map(([name, value]) => [name, value ?? undefined]));
 }
+
+export function pageQueryFromSearch(params: URLSearchParams): PageQuery {
+  const query: PageQuery = {};
+  for (const key of new Set(params.keys())) {
+    const values = params.getAll(key);
+    query[key] = values.length > 1 ? values : values[0];
+  }
+  return query;
+}

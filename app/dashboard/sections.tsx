@@ -9,6 +9,7 @@ import {
   loadDashboardOverview,
   loadDashboardProfile,
 } from "@/lib/dashboard/load";
+import { pageQueryKey } from "@/lib/dashboard/query";
 import type { PageQuery } from "@/modules/dashboard/overview/model";
 
 export async function DashboardAccount() {
@@ -28,9 +29,9 @@ export async function OverviewSection({ params }: { params: PageQuery }) {
   const result = await loadDashboardOverview(params);
   if (result.kind === "error") {
     return (
-      <div id="content">
+      <main id="content">
         <LoadError embedded {...result} />
-      </div>
+      </main>
     );
   }
   return <DashboardOverview data={result.data} />;
@@ -39,11 +40,11 @@ export async function OverviewSection({ params }: { params: PageQuery }) {
 export async function InsightsFiltersSection({ params }: { params: PageQuery }) {
   const result = await loadDashboardInsightsFilters(params);
   if (result.kind === "error") return null;
-  return <InsightsFiltersSlot data={result.data} />;
+  return <InsightsFiltersSlot data={result.data} queryKey={pageQueryKey(params)} />;
 }
 
 export async function InsightsTabSection({ params }: { params: PageQuery }) {
   const result = await loadDashboardInsights(params);
   if (result.kind === "error") return <LoadError embedded {...result} />;
-  return <InsightsTabSlot data={result.data} />;
+  return <InsightsTabSlot data={result.data} queryKey={pageQueryKey(params)} />;
 }

@@ -11,6 +11,8 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
+import { pageQueryFromSearch, pageQueryKey } from "@/lib/dashboard/query";
+import { reconcileEventTypeCatalog } from "@/lib/dto/insights/filters";
 import { hrefWithQuery, writeHistoryUrl } from "@/modules/dashboard/history";
 import { DashboardHeader } from "@/modules/dashboard/overview/Header";
 import overview from "@/modules/dashboard/overview/overview.module.css";
@@ -167,7 +169,7 @@ export function InsightsWorkspace({
 }) {
   const { pending, update, tab } = useInsightsNavigation(false);
   const params = useSearchParams();
-  const queryKey = params.toString();
+  const queryKey = pageQueryKey(pageQueryFromSearch(params));
   const [catalog, setCatalogState] = useState<{
     queryKey: string;
     eventTypes: InsightsFilterModel["eventTypes"];
@@ -197,29 +199,38 @@ export function InsightsWorkspace({
   );
 }
 
-export function InsightsFiltersSlot({ data }: { data: InsightsFilterModel }) {
+export function InsightsFiltersSlot({
+  data,
+  queryKey,
+}: {
+  data: InsightsFilterModel;
+  queryKey: string;
+}) {
   const nav = useContext(InsightsNavContext);
   const catalog = useContext(InsightsCatalogContext);
   if (!nav) return null;
-  const eventTypes = catalog?.eventTypes ?? data.eventTypes;
+  const synced = catalog?.queryKey === queryKey ? catalog.eventTypes : null;
+  const eventTypes = synced
+    ? reconcileEventTypeCatalog([data.eventTypes, synced], data.eventTypeId)
+    : data.eventTypes;
   return (
     <InsightsFilters
-      key={`${data.range.from}-${data.range.to}`}
+      key={`${data.range.from}-${data.range.to}-${data.eventTypeId ?? "all"}`}
       data={{ ...data, eventTypes }}
       update={nav.update}
     />
   );
 }
 
-export function InsightsTabSlot({ data }: { data: InsightsView }) {
+export function InsightsTabSlot({ data, queryKey }: { data: InsightsView; queryKey: string }) {
   const nav = useContext(InsightsNavContext);
   const catalog = useContext(InsightsCatalogContext);
-  const queryKey = catalog?.queryKey;
+  const currentKey = catalog?.queryKey;
   const setCatalog = catalog?.setCatalog;
   useEffect(() => {
-    if (!queryKey || !setCatalog) return;
+    if (!currentKey || !setCatalog || currentKey !== queryKey) return;
     setCatalog(queryKey, data.eventTypes);
-  }, [data.eventTypes, queryKey, setCatalog]);
+  }, [currentKey, data.eventTypes, queryKey, setCatalog]);
   if (!nav) return null;
   return <InsightsBody data={data} update={nav.update} />;
 }

@@ -3,7 +3,7 @@ import test from "node:test";
 import type { InsightsBooking } from "@/lib/schemas/insights";
 import type { CalProfile } from "@/lib/types/cal";
 import { catalogFrom, eventTypeOptions } from "./assemble";
-import { insightsFilterModel } from "./filters";
+import { insightsFilterModel, reconcileEventTypeCatalog } from "./filters";
 
 const profile: CalProfile = {
   id: 1,
@@ -63,4 +63,36 @@ test("filter model uses booking labels when the event types API is unavailable",
     [booking(7, "Office hours")],
   );
   assert.deepEqual(model.eventTypes, [{ id: 7, name: "Office hours" }]);
+});
+
+test("catalog reconciliation keeps selected IDs and prefers real names", () => {
+  const options = reconcileEventTypeCatalog(
+    [
+      [
+        { id: 2, name: "Demo" },
+        { id: 44, name: "Event type 44" },
+      ],
+      [
+        { id: 2, name: "Event type 2" },
+        { id: 9, name: "Archived workshop" },
+        { id: 9, name: "Event type 9" },
+      ],
+    ],
+    44,
+  );
+  assert.deepEqual(options, [
+    { id: 9, name: "Archived workshop" },
+    { id: 2, name: "Demo" },
+    { id: 44, name: "Event type 44" },
+  ]);
+});
+
+test("catalog reconciliation keeps the selected type when analytics are empty", () => {
+  assert.deepEqual(
+    reconcileEventTypeCatalog([[{ id: 2, name: "Demo" }], []], 44),
+    [
+      { id: 2, name: "Demo" },
+      { id: 44, name: "Event type 44" },
+    ],
+  );
 });

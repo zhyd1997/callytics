@@ -14,7 +14,6 @@ import type { Overview } from "@/modules/dashboard/overview/model";
 import overview from "@/modules/dashboard/overview/overview.module.css";
 import insights from "@/modules/dashboard/insights/insights.module.css";
 
-const OverviewDataContext = createContext<Overview | undefined>(undefined);
 const SetOverviewContext = createContext<Dispatch<SetStateAction<Overview | undefined>> | null>(
   null,
 );
@@ -32,20 +31,18 @@ export function DashboardChrome({
   const overviewData = insightsView ? undefined : data;
   return (
     <SetOverviewContext.Provider value={setOverview}>
-      <OverviewDataContext.Provider value={overviewData}>
-        <div
-          className={insightsView ? `${overview.page} ${insights.page}` : overview.page}
-          data-overview=""
-        >
-          <DashboardHeader
-            insights={insightsView}
-            data={overviewData}
-            searchReady={!insightsView && !!overviewData}
-            accountSlot={account}
-          />
-          {children}
-        </div>
-      </OverviewDataContext.Provider>
+      <div
+        className={insightsView ? `${overview.page} ${insights.page}` : overview.page}
+        data-overview=""
+      >
+        <DashboardHeader
+          insights={insightsView}
+          data={overviewData}
+          searchReady={!insightsView && !!overviewData}
+          accountSlot={account}
+        />
+        {children}
+      </div>
     </SetOverviewContext.Provider>
   );
 }
