@@ -32,6 +32,10 @@
 - `lib/dto/insights/`: client-safe insights planning, loading orchestration, and tab DTO assembly
 - `app/page.tsx`: static landing entry with route-scoped Inter
 - `app/dashboard/page.tsx`: authenticated server entry point for Overview and Insights
+- `app/dashboard/sections.tsx`: async Server Components that stream profile, Overview, and Insights sections
+- `lib/auth/dashboard-access.ts`: request-scoped session and token helpers shared by streamed dashboard sections
+- `lib/dashboard/load.ts`: cached Overview, Insights, profile, and filter loaders for component-level streaming
+- `modules/dashboard/DashboardChrome.tsx`: dashboard shell that stays interactive while independent sections load
 - `app/dashboard/loading.tsx`: route-level loading fallback for the dashboard
 - `app/dashboard/error.tsx`: client-side error boundary for the dashboard route
 - `app/api/cal/bookings/route.ts`: proxy to Cal.com bookings endpoint enforcing DTO validation and auth pre-checks

@@ -140,6 +140,25 @@ test("demo fixtures still populate all three tabs after the builder split", () =
   assert.ok((zones.timeZones?.guestBookings ?? 0) > 0);
 });
 
+test("trends booking windows start together instead of waiting on the first page set", async () => {
+  let active = 0;
+  let maxActive = 0;
+  const started: string[] = [];
+  const view = await buildInsights(profile, { view: "insights" }, now, {
+    bookings: async (query) => {
+      started.push("afterCreatedAt" in query ? "created" : "afterUpdatedAt" in query ? "updated" : "start");
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      active -= 1;
+      return sample;
+    },
+  });
+  assert.equal(view.tab, "trends");
+  assert.deepEqual(started.sort(), ["created", "start", "updated"]);
+  assert.equal(maxActive, 3);
+});
+
 test("load planning stays deterministic for the default trends window", () => {
   const plan = insightsLoadPlan(profile, { view: "insights" }, now);
   assert.equal(plan.isTrends, true);
