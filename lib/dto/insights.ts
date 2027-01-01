@@ -6,7 +6,8 @@ import {
 import { fetchDefaultSchedule } from "@/lib/dal/schedules";
 import type { PageQuery } from "@/modules/dashboard/overview/model";
 import { createLogger } from "@/lib/logger/server";
-import { buildInsights, type InsightsLoaders } from "./insightsBuild";
+import { buildInsights } from "./insights/build";
+import type { InsightsLoaders } from "./insights/types";
 
 export type {
   EventTypeOption,
@@ -14,8 +15,8 @@ export type {
   PatternsView,
   TimeZonesView,
   TrendsView,
-} from "./insightsBuild";
-export { buildInsights } from "./insightsBuild";
+} from "./insights/types";
+export { buildInsights } from "./insights/build";
 
 const insightsLogger = createLogger({ module: "insights", provider: "calcom" });
 

@@ -1,4 +1,4 @@
-import { buildInsightsSync } from "@/lib/dto/insightsBuild";
+import { buildInsightsSync } from "@/lib/dto/insights/build";
 import type { InsightsBooking, InsightsQuery } from "@/lib/schemas/insights";
 import { shift, type PageQuery } from "@/modules/dashboard/overview/model";
 import { demoName } from "./fixture";
