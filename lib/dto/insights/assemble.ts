@@ -12,7 +12,7 @@ import type {
   InsightsView,
 } from "./types";
 
-function catalogFrom(types: EventTypeSource[], bookings: readonly InsightsBooking[]) {
+export function catalogFrom(types: EventTypeSource[], bookings: readonly InsightsBooking[]) {
   const catalog = new Map<number, string>();
   for (const type of types) {
     catalog.set(type.id, type.title?.trim() || type.slug?.replace(/[-_]/g, " ") || `Event type ${type.id}`);
@@ -29,6 +29,12 @@ function catalogFrom(types: EventTypeSource[], bookings: readonly InsightsBookin
     }
   }
   return catalog;
+}
+
+export function eventTypeOptions(catalog: Map<number, string>) {
+  return [...catalog.entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function assembleInsights(
@@ -49,9 +55,7 @@ export function assembleInsights(
   const unfiltered = filterBookings([...merged.values()], null);
   const bookings = filterBookings(unfiltered, query.eventTypeId);
   const catalog = catalogFrom(eventTypes, unfiltered);
-  const eventTypeOptions = [...catalog.entries()]
-    .map(([id, name]) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const eventTypesForView = eventTypeOptions(catalog);
   const unavailableEventType =
     loaded.loadedEventTypes !== null &&
     query.eventTypeId !== null &&
@@ -77,7 +81,7 @@ export function assembleInsights(
     previous: query.previous,
     previousLabel: query.previous ? rangeLabel(query.previous) : null,
     eventTypeId: query.eventTypeId,
-    eventTypes: eventTypeOptions,
+    eventTypes: eventTypesForView,
     unavailableEventType,
     grain: query.grain,
     metric: query.metric,

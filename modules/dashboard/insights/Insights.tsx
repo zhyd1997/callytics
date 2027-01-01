@@ -3,9 +3,11 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
+  useState,
   useTransition,
   type ReactNode,
 } from "react";
@@ -30,6 +32,12 @@ type InsightsUpdate = (patch: Record<string, string | null>) => void;
 const InsightsNavContext = createContext<{
   update: InsightsUpdate;
   pending: boolean;
+} | null>(null);
+
+const InsightsCatalogContext = createContext<{
+  queryKey: string;
+  eventTypes: InsightsFilterModel["eventTypes"] | null;
+  setCatalog: (queryKey: string, eventTypes: InsightsFilterModel["eventTypes"]) => void;
 } | null>(null);
 
 function currentTab(value: string | null): InsightsView["tab"] {
@@ -158,28 +166,60 @@ export function InsightsWorkspace({
   children: ReactNode;
 }) {
   const { pending, update, tab } = useInsightsNavigation(false);
+  const params = useSearchParams();
+  const queryKey = params.toString();
+  const [catalog, setCatalogState] = useState<{
+    queryKey: string;
+    eventTypes: InsightsFilterModel["eventTypes"];
+  } | null>(null);
+  const setCatalog = useCallback((nextKey: string, eventTypes: InsightsFilterModel["eventTypes"]) => {
+    setCatalogState({ queryKey: nextKey, eventTypes });
+  }, []);
   return (
     <InsightsNavContext.Provider value={{ update, pending }}>
-      <main id="content" className={s.main} aria-busy={pending}>
-        <div className={s.titleRow}>
-          <h1>Insights</h1>
-          {filters}
-        </div>
-        <InsightsTabs tab={tab} update={update} />
-        {children}
-      </main>
+      <InsightsCatalogContext.Provider
+        value={{
+          queryKey,
+          eventTypes: catalog?.queryKey === queryKey ? catalog.eventTypes : null,
+          setCatalog,
+        }}
+      >
+        <main id="content" className={s.main} aria-busy={pending}>
+          <div className={s.titleRow}>
+            <h1>Insights</h1>
+            {filters}
+          </div>
+          <InsightsTabs tab={tab} update={update} />
+          {children}
+        </main>
+      </InsightsCatalogContext.Provider>
     </InsightsNavContext.Provider>
   );
 }
 
 export function InsightsFiltersSlot({ data }: { data: InsightsFilterModel }) {
   const nav = useContext(InsightsNavContext);
+  const catalog = useContext(InsightsCatalogContext);
   if (!nav) return null;
-  return <InsightsFilters key={`${data.range.from}-${data.range.to}`} data={data} update={nav.update} />;
+  const eventTypes = catalog?.eventTypes ?? data.eventTypes;
+  return (
+    <InsightsFilters
+      key={`${data.range.from}-${data.range.to}`}
+      data={{ ...data, eventTypes }}
+      update={nav.update}
+    />
+  );
 }
 
 export function InsightsTabSlot({ data }: { data: InsightsView }) {
   const nav = useContext(InsightsNavContext);
+  const catalog = useContext(InsightsCatalogContext);
+  const queryKey = catalog?.queryKey;
+  const setCatalog = catalog?.setCatalog;
+  useEffect(() => {
+    if (!queryKey || !setCatalog) return;
+    setCatalog(queryKey, data.eventTypes);
+  }, [data.eventTypes, queryKey, setCatalog]);
   if (!nav) return null;
   return <InsightsBody data={data} update={nav.update} />;
 }
