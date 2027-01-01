@@ -31,7 +31,7 @@ function MobileMenu() {
         className={`${styles.menu} min-w-44 [&_[role=menuitem]]:min-h-11`}
       >
         <DropdownMenuItem asChild>
-          <Link href={links.overview}>Overview</Link>
+          <Link href={links.demo}>Try demo</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href={links.privacy}>Privacy</Link>
@@ -57,8 +57,8 @@ export function LandingHeader({ access }: { access: Access }) {
         {name}
       </Link>
       <nav aria-label="Main">
-        <Link href={links.overview} className={styles.desktop}>
-          Overview
+        <Link href={links.demo} className={styles.desktop}>
+          Try demo
         </Link>
         <a
           className={styles.github}

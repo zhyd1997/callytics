@@ -5,7 +5,7 @@ export const SITE_CONFIG = {
   description: "Analytics for Cal.com users",
   githubUrl,
   links: {
-    overview: "/demo",
+    demo: "/demo",
     privacy: "/privacy",
     terms: "/terms",
     contact: `${githubUrl}/issues`,
