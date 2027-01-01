@@ -13,24 +13,17 @@ export function LoadError({
   reconnect,
   limited,
   retry,
+  embedded = false,
 }: {
   reconnect?: boolean;
   limited?: boolean;
   retry?: () => void;
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  return (
-    <div className={s.page} data-overview="">
-      <header className={s.header}>
-        <div className={s.headerInner}>
-          <Link href="/" className={s.brand}>
-            <BrandMark />
-            {SITE_CONFIG.name}
-          </Link>
-        </div>
-      </header>
-      <main id="content" className="mx-auto max-w-lg space-y-6 px-5 py-28" role="alert">
+  const message = (
+      <main id={embedded ? undefined : "content"} className="mx-auto max-w-lg space-y-6 px-5 py-28" role="alert">
         <h1 className="font-serif text-4xl">Couldn’t load your dashboard</h1>
         <p>
           {reconnect
@@ -71,6 +64,21 @@ export function LoadError({
           </Link>
         </div>
       </main>
+  );
+
+  if (embedded) return message;
+
+  return (
+    <div className={s.page} data-overview="">
+      <header className={s.header}>
+        <div className={s.headerInner}>
+          <Link href="/" className={s.brand}>
+            <BrandMark />
+            {SITE_CONFIG.name}
+          </Link>
+        </div>
+      </header>
+      {message}
     </div>
   );
 }

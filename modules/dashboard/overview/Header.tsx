@@ -42,9 +42,10 @@ type Props = {
   data?: Overview;
   demo?: boolean;
   insights?: boolean;
+  accountSlot?: ReactNode;
 };
 
-function Account({ name = "Account", avatar, demo }: Props) {
+export function Account({ name = "Account", avatar, demo }: Props) {
   const { theme, setTheme } = useTheme();
   const router = useRouter();
   const initials = name
@@ -188,7 +189,7 @@ function DashboardNavLink({
   );
 }
 
-export function DashboardHeader({ data, demo, insights, ...account }: Props) {
+export function DashboardHeader({ data, demo, insights, accountSlot, ...account }: Props) {
   const [searchOpener, setSearchOpener] = useState<HTMLButtonElement | null>(null);
   const path = demo ? "/demo" : "/dashboard";
   return (
@@ -234,7 +235,7 @@ export function DashboardHeader({ data, demo, insights, ...account }: Props) {
             <Sun className={s.themeSun} aria-hidden />
           </button>
         </ModeToggle>
-        <Account demo={demo} {...account} />
+        {accountSlot ?? <Account demo={demo} {...account} />}
       </div>
       {searchOpener && data && (
         <MeetingSearch data={data} opener={searchOpener} close={() => setSearchOpener(null)} />
